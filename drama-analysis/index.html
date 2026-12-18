@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drama Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#FBF3EF; --paper:#FFFCFA; --blob:#F4E6E0; --ink:#1D1C1A; --ink2:#6B6560; --ink3:#8F8780; --line:#E6D9D2;
+  --mint:#B9E8B4; --pink:#F2A9DA; --peach:#F8C58F; --lilac:#D7C8F4; --mark:#C9457A;
+  --accent:#1D1C1A; --on-accent:#FFFCFA; --surface:#FFFCFA;
+  --en:"Space Grotesk","Pretendard",sans-serif;
+  --round:"Fredoka","Pretendard",sans-serif;
+  --font:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;white-space:nowrap;transition:transform .12s}
+button:active{transform:scale(.97)}
+button.primary{background:var(--ink);color:var(--paper)}
+button.plain{border-color:transparent;background:transparent;color:var(--ink2);font-weight:500;padding:4px 8px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+textarea,input{background:transparent;border:0;padding:0;width:100%;display:block}
+textarea{resize:none;overflow:hidden}
+textarea:focus,input:focus{outline:0}
+::placeholder{color:var(--ink3);opacity:1}
+.app{max-width:1200px;margin:0 auto;padding:18px 24px 100px;position:relative}
+.app::before{content:"";position:absolute;left:50%;top:40px;width:760px;max-width:90%;height:460px;transform:translateX(-50%);background:var(--blob);border-radius:50%;filter:blur(2px);z-index:-1;opacity:.75}
+
+/* top bar & hero */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 14px;border-bottom:1.5px solid var(--ink)}
+.bar .name{font-family:var(--en);font-weight:500;font-size:15px}
+.bar .meta{font-family:var(--en);font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:12px}
+.bar .meta button{font-family:var(--font);font-size:12.5px;padding:5px 12px;color:var(--ink)}
+.drv.ok{background:var(--mint)}
+.drv.need,.drv.err{border-color:var(--mark);color:var(--mark)!important}
+.hero{display:grid;grid-template-columns:1fr 230px;gap:18px;align-items:center;padding:26px 2px 4px}
+.hero h1{font-family:var(--round);font-weight:600;font-size:48px;line-height:1.04;letter-spacing:-.8px;margin:0}
+.hero p{margin:12px 0 0;font-size:14.5px;color:var(--ink2)}
+.hero svg{width:100%;height:auto}
+.doodle path,.doodle circle,.doodle line{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.doodle .f{fill:var(--ink);stroke:none}
+.hl{display:inline-flex;align-items:center;font-family:var(--en);font-weight:500;padding:1px 7px 0;line-height:1.35;border-radius:2px;background:var(--hc,var(--mint))}
+.kicker{font-family:var(--en);font-size:13px}
+
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0 14px}
+.tabs{display:flex;gap:6px;flex:1 1 320px;min-width:0;overflow-x:auto;padding:3px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{background:transparent}
+.tabs button[aria-current=true]{background:var(--ink);color:var(--paper)}
+.warn{background:#FDE7EF;border:1.5px solid var(--ink);border-radius:14px;padding:10px 14px;margin-top:14px}
+
+/* work header */
+.head{display:flex;align-items:flex-end;gap:10px 12px;flex-wrap:wrap;margin:6px 0 16px}
+.head .tw{flex:1 1 320px}
+.head .lbl{font-family:var(--en);font-size:11.5px;color:var(--ink2)}
+.head .title{font-size:38px;font-weight:600;line-height:1.2;letter-spacing:-1.2px;border-bottom:1.5px solid transparent}
+.head .title:focus{border-color:var(--ink)}
+.status{font-family:var(--en);color:var(--ink2);font-size:12px;display:flex;align-items:center;gap:6px}
+.status::before{content:"";width:7px;height:7px;border-radius:50%;background:#5FB86A}
+.status.bad{color:var(--mark);font-weight:700}
+.status.bad::before{background:var(--mark)}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+.box{border:1.5px solid var(--ink);border-radius:24px;background:var(--paper);min-width:0;overflow:hidden}
+.box>h2{font-size:14px;margin:0;padding:14px 18px 12px;border-bottom:1.5px solid var(--ink);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.box>h2 .hl{font-size:15px}
+.box>h2 small{font-weight:400;color:var(--ink2);font-size:12.5px}
+
+.scroll{overflow-x:auto}
+.stage{position:relative;width:100%;min-width:640px;aspect-ratio:1000/460;touch-action:pan-x pan-y}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.stage text{font-family:var(--font);fill:var(--ink)}
+.stage .hit{fill:transparent;cursor:copy}
+.curve{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round}
+.act{stroke:var(--ink2);stroke-width:1.2}
+.ring{fill:var(--paper);stroke:var(--ink);stroke-width:1.5}
+.lead{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 3}
+.note{position:absolute;width:15.5%;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;font-size:12.5px;line-height:1.4;overflow:hidden;box-shadow:2px 2px 0 var(--ink)}
+.note textarea{padding:4px 8px 7px}
+.grip{display:flex;justify-content:space-between;align-items:center;height:20px;cursor:grab;touch-action:none;padding-left:8px;color:var(--ink);background:var(--hc);border-bottom:1.5px solid var(--ink);letter-spacing:1px}
+.grip button{border:0;background:none;padding:0 7px;line-height:18px;color:var(--ink);border-radius:0}
+.pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:0;background:none;cursor:ew-resize;touch-action:none;border-radius:50%}
+.pin::after{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--pink);border:1.5px solid var(--ink)}
+
+.field{padding:12px 18px;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.field label{display:block;margin-bottom:4px}
+.field label .hl{font-family:var(--font);font-weight:700;font-size:13px}
+.field textarea{font-size:14.5px}
+.field:focus-within,.ep:focus-within{background:#FFFEFC}
+
+.eps{margin-top:18px}
+.ep{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:0 18px;border-bottom:1px solid var(--line);align-items:start}
+.ep input{font-family:var(--en);font-weight:600;font-size:15px;line-height:32px}
+.ep textarea{line-height:32px;font-size:15px;background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);min-height:32px}
+.ep button{visibility:hidden;margin-top:4px}
+.ep:hover button,.ep:focus-within button{visibility:visible}
+.epadd{display:flex;gap:8px;align-items:center;padding:14px 18px;flex-wrap:wrap}
+.epadd label{display:flex;align-items:center;gap:6px;color:var(--ink2)}
+.epadd input{width:56px;border:1.5px solid var(--ink);border-radius:999px;padding:4px 10px;color:var(--ink);background:var(--paper)}
+
+.empty{text-align:center;padding:44px 16px;border:1.5px dashed var(--ink3);border-radius:22px;background:rgba(255,252,250,.6);margin-top:8px}
+.empty .big{font-family:var(--round);font-weight:600;font-size:25px}
+.empty div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+
+/* bottom nav */
+.nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;display:flex;gap:2px;background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:4px}
+.nav button{border:0;background:transparent;padding:7px 15px}
+.nav button:hover{background:var(--blob)}
+
+/* dialogs & toast */
+dialog{border:1.5px solid var(--ink);border-radius:24px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);color:var(--ink);background:var(--paper)}
+dialog::backdrop{background:rgba(29,28,26,.28)}
+dialog header{display:flex;justify-content:space-between;align-items:center;padding:18px 22px 6px;font-family:var(--round);font-weight:600;font-size:26px;position:sticky;top:0;background:var(--paper)}
+dialog .in{padding:6px 22px 20px}
+dialog p{margin:0 0 12px;color:var(--ink2);font-size:13.5px;line-height:1.65}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.row .g{flex:1 1 200px;min-width:0}
+.row small{color:var(--ink2);display:block;font-family:var(--en)}
+.row pre{flex-basis:100%;white-space:pre-wrap;margin:0;max-height:260px;overflow:auto;border:1.5px solid var(--ink);border-radius:14px;padding:10px;font:13px/1.6 var(--font)}
+.btnlink{display:inline-block;border:1.5px solid var(--ink);border-radius:999px;padding:6px 14px;color:inherit;text-decoration:none;font-weight:600;font-size:13px;background:var(--paper)}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 18px;display:flex;gap:12px;align-items:center;z-index:60;font-size:13px;max-width:calc(100vw - 24px)}
+.toast button{background:none;border:0;color:inherit;text-decoration:underline;padding:0;font-size:13px}
+[hidden]{display:none!important}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.hero{grid-template-columns:1fr}.hero .art{display:none}.hero h1{font-size:34px}.hero h1 br{display:none}.app{padding:14px 14px 100px}
+  .head .title{font-size:28px}.ep{grid-template-columns:minmax(0,1fr) auto}.ep textarea{grid-column:1/-1;grid-row:2}.bar .name{display:none}}
+@media (hover:none){.ep button{visibility:visible}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <span class="name">Drama Analysis</span>
+    <span class="meta"><button id="drv" class="drv">구글 드라이브에 저장</button><span id="topCount"></span></span>
+  </div>
+  <section class="hero" id="hero">
+    <div>
+      <h1>A slow way to watch, <br>map and keep stories.</h1>
+      <p>드라마 한 편을 스토리 라인과 회차별 줄거리로 뜯어보고 쌓아 두는 기록장</p>
+    </div>
+    <svg class="doodle art" viewBox="0 0 230 150" aria-hidden="true">
+      <path d="M30 118 L70 96 L95 104 L120 70 L140 80 L170 40 L200 112"/>
+      <circle cx="120" cy="70" r="7"/><circle cx="170" cy="40" r="7"/>
+      <path d="M170 10 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z"/>
+      <path d="M40 30 q6 -10 12 0 t12 0"/><path d="M196 66 l10 -10 M196 56 l10 10"/>
+      <circle class="f" cx="30" cy="118" r="3"/><circle class="f" cx="200" cy="112" r="3"/><circle class="f" cx="60" cy="58" r="2"/>
+      <path d="M20 138 L210 138"/>
+    </svg>
+  </section>
+  <div class="warn" id="warn" hidden>이 화면에서는 저장 공간을 쓸 수 없어 새로고침하면 내용이 사라져요. 하단 <b>Backup</b>으로 꼭 내보내 주세요.</div>
+  <div class="toolbar"><nav class="tabs" id="tabs" aria-label="작품"></nav><button id="add" class="primary">New drama →</button></div>
+  <main id="view"></main>
+</div>
+<nav class="nav"><button id="openTrash">휴지통</button><button id="navNew">+ New</button><button id="openBackup">Backup</button></nav>
+<dialog id="dlg"><header><span id="dlgT"></span><button class="plain" id="dlgX">닫기</button></header><div class="in" id="dlgB"></div></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+"use strict";
+/* ================= 설정 =================
+   구글 드라이브 저장용 OAuth 클라이언트 ID (Google Cloud에서 발급. 공개돼도 되는 값) */
+const GOOGLE_CLIENT_ID = "58075590085-q2ddfnnl7dmoe0knkj0n2ulk8vhqqv0i.apps.googleusercontent.com";
+
+/* ================= 항목 정의 ================= */
+const FIELDS = [
+  ["barrier","사랑을 막는 요인","여주 : \n남주 : "],
+  ["popular","대중성","다수가 공감할 수 있는 스토리 재미 요소를 갖췄는가"],
+  ["material","소재","소재가 독자들의 흥미를 이끌어낼 수 있는가"],
+  ["strength","작품 고유의 강점","작품 구성에 차별화되는 장점이 존재하는가"],
+  ["hook","후킹포인트","전개 과정마다 임팩트 있는 재미 요소가 돋보이는가"],
+  ["character","캐릭터 매력","주인공 및 조연캐릭터가 매력적으로 제시되는가"],
+  ["logline","로그라인","누가, 무엇을 원하고, 무엇이 막는가"],
+  ["intent","기획의도","이 작품이 하려는 이야기"],
+  ["memo","총평 · 메모","내 작품에 어떻게 활용할지"]
+];
+/* 3막 구조 곡선 (원본 그래프 이미지 좌표 539×386 기준) */
+const CURVE = [[37,300],[95,267],[133,228],[158,242],[186,194],[210,201],[248,159],[267,175],[287,142],[300,156],[328,109],[347,119],[378,89],[402,103],[445,61],[489,224],[517,240]]
+  .map(([x,y]) => [x/539*1000, 60 + y/386*380]);
+
+/* ================= 저장소 =================
+   works    : 작품. 삭제해도 지우지 않고 deletedAt만 찍는다.
+   versions : 작품별 이전 버전.
+   journal  : 마지막 입력을 글자마다 즉시 적어두는 비상 사본.          */
+const DB = "storyline-widget", LS = "storyline-widget:", JKEY = LS + "journal";
+const ls = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+let mode = "mem", idb = null;
+const mem = {works:new Map(), versions:new Map()};
+const rq = r => new Promise((ok,no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+async function openStore(){
+  try{
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("works",{keyPath:"id"}); r.result.createObjectStore("versions",{keyPath:"id"}).createIndex("work","work"); };
+    idb = await rq(r); mode = "idb";
+  }catch(e){
+    if (ls.set(LS+"t","1")){
+      ls.del(LS+"t"); mode = "ls";
+      for (const s of ["works","versions"]) try{ JSON.parse(ls.get(LS+s) || "[]").forEach(o => mem[s].set(o.id,o)); }catch(e){}
+    }
+  }
+  if (mode !== "mem") try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(() => {}); }catch(e){}
+}
+const lsWrite = s => { if (mode === "ls" && !ls.set(LS+s, JSON.stringify([...mem[s].values()]))) throw new Error("저장 공간이 부족합니다"); };
+const os = (s,t) => idb.transaction(s,t).objectStore(s);
+const all = async s => idb ? rq(os(s,"readonly").getAll()) : [...mem[s].values()].map(o => structuredClone(o));
+const get = async (s,id) => idb ? rq(os(s,"readonly").get(id)) : structuredClone(mem[s].get(id));
+const versionsOf = async id => (idb ? await rq(os("versions","readonly").index("work").getAll(id)) : [...mem.versions.values()].filter(v => v.work === id)).sort((a,b) => b.at - a.at);
+function put(s,o){
+  if (!idb){ mem[s].set(o.id, structuredClone(o)); lsWrite(s); return Promise.resolve(); }
+  return new Promise((ok,no) => { const t = idb.transaction(s,"readwrite"); t.objectStore(s).put(o); t.oncomplete = () => ok(); t.onerror = t.onabort = () => no(t.error); });
+}
+async function del(s,id){ if (idb) await rq(os(s,"readwrite").delete(id)); else { mem[s].delete(id); lsWrite(s); } }
+
+/* ================= 공통 ================= */
+const $ = (q,el=document) => el.querySelector(q);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = t => new Date(t).toLocaleString("ko-KR",{month:"long",day:"numeric",hour:"2-digit",minute:"2-digit"});
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const clone = o => JSON.parse(JSON.stringify(o));
+const blank = () => ({id:uid(), title:"", fields:Object.fromEntries(FIELDS.map(f => [f[0],""])), notes:[], episodes:[1,2,3,4].map(n => ({id:uid(),label:n+"화",text:""})), created:Date.now(), updated:Date.now(), deletedAt:0, purgedAt:0});
+function normalize(w){
+  const b = blank(), o = v => v && typeof v === "object" ? v : {}, s = v => v == null ? "" : String(v), n = (v,d) => Number.isFinite(+v) ? +v : d;
+  return {id:s(w.id), title:s(w.title), fields:Object.fromEntries(FIELDS.map(f => [f[0], s(o(w.fields)[f[0]])])),
+    notes:(Array.isArray(w.notes)?w.notes:[]).map(x => ({id:s(x.id)||uid(), text:s(x.text), at:n(x.at,.5), x:n(x.x,.4), y:n(x.y,.1)})),
+    episodes:(Array.isArray(w.episodes)?w.episodes:[]).map(x => ({id:s(x.id)||uid(), label:s(x.label), text:s(x.text)})),
+    created:n(w.created,b.created), updated:n(w.updated,b.updated), deletedAt:n(w.deletedAt,0), purgedAt:n(w.purgedAt,0)};
+}
+const textOf = w => [w.title, ...FIELDS.filter(f => w.fields[f[0]]).map(f => `[${f[1]}]\n${w.fields[f[0]]}`),
+  ...(w.notes.length ? ["[그래프 메모]\n" + w.notes.map(n => "· " + n.text.replace(/\n/g," ")).join("\n")] : []),
+  ...w.episodes.filter(e => e.text).map(e => `[${e.label}]\n${e.text}`)].join("\n\n");
+const size = w => textOf(w).length;
+let toastT;
+function toast(msg, label, fn){
+  const t = $("#toast"); t.innerHTML = `<span>${esc(msg)}</span>${label ? `<button>${esc(label)}</button>` : ""}`; t.hidden = false;
+  if (label) $("button",t).onclick = () => { t.hidden = true; fn(); };
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, label ? 8000 : 2500);
+}
+
+/* ================= 저장 흐름 ================= */
+let works = [], cur = null, base = null, dirty = false, timer = 0, lastSnap = 0, peak = null, chain = Promise.resolve();
+const bc = "BroadcastChannel" in window ? new BroadcastChannel(DB) : null;
+
+async function snapshot(w, why){
+  await put("versions", {id:uid(), work:w.id, at:Date.now(), why, data:clone(w)});
+  const list = await versionsOf(w.id), days = new Set();          /* 최근 40개 + 그 이전은 하루 1개 */
+  for (const [i,v] of list.entries()){ const d = new Date(v.at).toDateString(); if (i >= 40 && days.has(d)) await del("versions",v.id); days.add(d); }
+}
+/* 모든 편집은 이 함수를 지난다. big=true면 바꾸기 전 상태를 반드시 남긴다. */
+function edit(fn, big){
+  const prev = clone(cur); if (!peak || size(prev) >= size(peak)) peak = prev;
+  fn(cur);
+  cur.updated = Math.max(Date.now(), cur.updated + 1); dirty = true;
+  ls.set(JKEY, JSON.stringify(cur));
+  status("저장 중…");
+  const cut = size(peak) - size(cur) >= 30, keep = big ? prev : cut ? peak : Date.now() - lastSnap > 180000 ? prev : null;
+  if (keep){ peak = null; lastSnap = Date.now(); if (size(keep) > keep.title.length) queue(() => snapshot(keep, big || (cut ? "많이 지우기 전" : "자동"))); }
+  clearTimeout(timer); timer = setTimeout(flush, 350);
+}
+function queue(job){ const p = chain.then(job); chain = p.catch(e => { console.error(e); status("저장 실패 — [Backup]에서 파일로 내보내 주세요", true); }); return chain; }
+function flush(){
+  clearTimeout(timer);
+  if (!dirty || !cur) return chain;
+  const w = clone(cur), from = base; dirty = false; base = w;
+  return queue(async () => {
+    const stored = await get("works", w.id);
+    if (stored && from && stored.updated !== from.updated && stored.updated !== w.updated) await snapshot(stored, "다른 창에서 쓴 내용");
+    await put("works", w); scheduleSync();
+    const i = works.findIndex(x => x.id === w.id); if (i < 0) works.push(w); else works[i] = w;
+    const j = ls.get(JKEY); if (j) try{ const o = JSON.parse(j); if (o.id === w.id && o.updated <= w.updated) ls.del(JKEY); }catch(e){}
+    if (bc) bc.postMessage(w.id);
+    if (cur && cur.id === w.id && !dirty) status(mode === "mem" ? "저장 안 됨" : "저장됨 · " + when(w.updated), mode === "mem");
+  });
+}
+async function recover(){
+  const j = ls.get(JKEY); if (!j) return;
+  try{ const w = normalize(JSON.parse(j)), s = await get("works", w.id); if (!s || s.updated < w.updated){ if (s) await snapshot(s,"복구 전"); await put("works", w); } }catch(e){ console.error(e); return; }
+  ls.del(JKEY);
+}
+function status(t, bad){ const s = $("#status"); if (s){ s.textContent = t; s.classList.toggle("bad", !!bad); } }
+async function reload(){ works = (await all("works")).map(normalize).sort((a,b) => a.created - b.created); }
+const live = () => works.filter(w => !w.deletedAt);
+
+async function open(id){
+  await flush();
+  const w = works.find(x => x.id === id && !x.deletedAt) || live()[0] || null;
+  cur = w ? clone(w) : null; base = w ? clone(w) : null; lastSnap = 0; peak = null;
+  if (w) ls.set(LS+"last", w.id);
+  render();
+}
+async function create(){ await flush(); const w = blank(); await put("works", w); works.push(w); await open(w.id); $("#title").focus(); }
+async function trash(){
+  await flush(); const id = cur.id, w = clone(cur); w.deletedAt = w.updated = Date.now();
+  await put("works", w); await reload(); scheduleSync(); if (bc) bc.postMessage(id); cur = null; await open();
+  toast(`'${w.title || "제목 없음"}'을 휴지통으로 옮겼습니다`, "되돌리기", () => untrash(id));
+}
+async function untrash(id){ const w = normalize(await get("works", id)); w.deletedAt = 0; w.updated = Date.now(); await put("works", w); await reload(); scheduleSync(); if (bc) bc.postMessage(id); await open(id); }
+
+/* ================= 화면 ================= */
+function renderTabs(){
+  $("#tabs").innerHTML = live().map(w => `<button data-id="${esc(w.id)}" aria-current="${!!cur && cur.id === w.id}">${esc((cur && cur.id === w.id ? cur : w).title || "제목 없음")}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b => b.onclick = () => open(b.dataset.id));
+  const n = live().length; $("#topCount").textContent = `${n} ${n === 1 ? "drama" : "dramas"}`;
+}
+function grow(t){ t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+function render(){
+  renderTabs();
+  $("#hero").hidden = !!cur;
+  if (!cur){
+    $("#view").innerHTML = `<div class="empty"><div class="big">It's time to map your first drama.</div><p>분석할 드라마를 하나 꽂아 볼까요?</p><div><button class="primary" id="e1">Let's start →</button><button id="e2">백업 파일 불러오기</button></div></div>`;
+    $("#e1").onclick = create; $("#e2").onclick = () => $("#file").click(); return;
+  }
+  $("#view").innerHTML = `
+    <div class="head"><div class="tw"><span class="lbl">Title</span><input class="title" id="title" aria-label="작품 제목" placeholder="드라마 제목" value="${esc(cur.title)}"></div>
+      <span class="status" id="status" role="status"></span><button id="hist">이전 버전</button><button class="plain" id="rm">작품 삭제</button></div>
+    <div class="grid">
+      <section class="box"><h2><span><span class="hl" style="--hc:var(--pink)">Story line</span> 스토리 라인</span><small>그래프를 클릭하면 메모가 붙어요</small></h2><div class="scroll"><div class="stage" id="stage"></div></div></section>
+      <section class="box"><h2><span><span class="hl" style="--hc:var(--mint)">Analysis</span> 작품 분석</span></h2>${FIELDS.map(([k,l,p],i) => `<div class="field"><label for="f-${k}"><span class="hl" style="--hc:var(--${["mint","pink","peach","lilac"][i%4]})">${l}</span></label><textarea id="f-${k}" data-f="${k}" rows="1" placeholder="${esc(p)}">${esc(cur.fields[k])}</textarea></div>`).join("")}</section>
+    </div>
+    <section class="box eps"><h2><span><span class="hl" style="--hc:var(--peach)">Episodes</span> 회차별 줄거리</span><small id="epn"></small></h2><div id="eps"></div>
+      <div class="epadd"><button id="epAdd">+ 다음 화</button><label><input id="epTo" type="number" min="1" max="200" inputmode="numeric" aria-label="마지막 회차">화까지</label><button id="epFill">칸 만들기</button></div></section>`;
+  status(mode === "mem" ? "저장 안 됨" : "저장됨 · " + when(cur.updated), mode === "mem");
+  $("#title").oninput = e => { edit(w => w.title = e.target.value); renderTabs(); };
+  $("#rm").onclick = trash; $("#hist").onclick = showHistory;
+  $("#view").querySelectorAll("[data-f]").forEach(t => { grow(t); t.oninput = () => { grow(t); edit(w => w.fields[t.dataset.f] = t.value); }; });
+  const last = () => cur.episodes.reduce((m,e) => Math.max(m, parseInt(e.label,10) || 0), 0);
+  $("#epAdd").onclick = () => { edit(w => w.episodes.push({id:uid(), label:(last()+1)+"화", text:""})); renderEps(); $("#eps .ep:last-child textarea").focus(); };
+  $("#epFill").onclick = () => { const to = Math.min(200, +$("#epTo").value || 0), from = last(); if (to <= from) return toast(`이미 ${from}화까지 있습니다`);
+    edit(w => { for (let n = from+1; n <= to; n++) w.episodes.push({id:uid(), label:n+"화", text:""}); }); renderEps(); };
+  renderEps(); renderStage();
+}
+function renderEps(){
+  $("#epn").textContent = `총 ${cur.episodes.length}화`;
+  $("#eps").innerHTML = cur.episodes.map(e => `<div class="ep" data-id="${esc(e.id)}"><input aria-label="회차" value="${esc(e.label)}"><textarea rows="1" aria-label="${esc(e.label)} 줄거리" placeholder="줄거리">${esc(e.text)}</textarea><button class="plain" aria-label="${esc(e.label)} 삭제">×</button></div>`).join("");
+  $("#eps").querySelectorAll(".ep").forEach(r => {
+    const find = w => w.episodes.find(e => e.id === r.dataset.id), t = $("textarea",r); grow(t);
+    t.oninput = () => { grow(t); edit(w => find(w).text = t.value); };
+    $("input",r).oninput = e => edit(w => find(w).label = e.target.value);
+    $("button",r).onclick = () => { const i = cur.episodes.findIndex(e => e.id === r.dataset.id), gone = cur.episodes[i], id = cur.id;
+      edit(w => w.episodes.splice(i,1), "회차 삭제 전"); renderEps();
+      toast(`${gone.label}를 지웠습니다`, "되돌리기", () => { if (!cur || cur.id !== id) return; edit(w => w.episodes.splice(i,0,gone)); renderEps(); }); };
+  });
+}
+
+/* ---------- 그래프 ---------- */
+function curveY(x){
+  const X = clamp(x*1000, CURVE[0][0], CURVE[CURVE.length-1][0]);
+  for (let i = 1; i < CURVE.length; i++) if (X <= CURVE[i][0]){ const [a,b] = CURVE[i-1], [c,d] = CURVE[i]; return b + (d-b)*(X-a)/(c-a); }
+}
+const AT = [CURVE[0][0]/1000, CURVE[CURVE.length-1][0]/1000];
+function renderStage(){
+  const s = $("#stage"), V = [247,460,701], ring = [1,2,6,12,14];
+  const tx = (x,y,t,o="") => `<text x="${x}" y="${y}" ${o}>${t}</text>`, mid = 'text-anchor="middle"';
+  s.innerHTML = `<svg viewBox="0 0 1000 460" aria-hidden="true">
+    <rect class="hit" width="1000" height="460"/>
+    <g pointer-events="none">
+      ${V.map((x,i) => `<line class="act" x1="${x}" x2="${x}" y1="60" y2="455" ${i===1?'stroke-dasharray="6 5"':""}/>`).join("")}
+      <g font-size="15" opacity=".62">${tx(130,82,"ACT I",mid)}${tx(474,82,"ACT II",mid)}${tx(850,82,"ACT III",mid)}</g>
+      <g font-size="13" opacity=".62">${tx(176,362,"구성점 · 공격점",mid)}${tx(130,226,"문제 봉착",mid)}${tx(452,204,"첫 정점",'text-anchor="end"')}${tx(692,130,"두 번째 정점",'text-anchor="end"')}${tx(852,108,"절정 · 해결")}${tx(580,310,"행동의 고조",mid)}${tx(930,326,"대단원",mid)}</g>
+      <g font-size="17" font-weight="700">${[["발단",130],["전개",354],["위기",580],["절정",772],["결말",930]].map(([t,x]) => tx(x,442,t,mid)).join("")}</g>
+      <polyline class="curve" points="${CURVE.map(p => p.map(n => n.toFixed(1)).join()).join(" ")}"/>
+      ${ring.map(i => `<circle class="ring" cx="${CURVE[i][0]}" cy="${CURVE[i][1]}" r="13"/>`).join("")}
+      <g id="leads"></g>
+    </g></svg><div id="notes"></div>`;
+  $(".hit",s).onclick = e => {
+    const b = s.getBoundingClientRect(), x = clamp((e.clientX-b.left)/b.width, ...AT), y = (e.clientY-b.top)/b.height, cy = curveY(x)/460;
+    const n = {id:uid(), text:"", at:+x.toFixed(4), x:clamp(x-.0775,0,.84), y:clamp(y < cy ? Math.min(y, cy-.2) : Math.max(y, cy+.08), 0, .85)};
+    edit(w => w.notes.push(n)); renderNotes(); $(`.note[data-id="${n.id}"] textarea`).focus();
+  };
+  renderNotes();
+}
+function renderNotes(){
+  $("#notes").innerHTML = cur.notes.map((n,i) => `<button class="pin" data-id="${esc(n.id)}" aria-label="메모 위치: ${esc(n.text || "빈 메모")}. 좌우 화살표로 이동"></button><div class="note" data-id="${esc(n.id)}" style="--hc:var(--${["mint","pink","peach","lilac"][i%4]})"><div class="grip"><span aria-hidden="true">⋯</span><button aria-label="메모 삭제">×</button></div><textarea rows="1" aria-label="그래프 메모" placeholder="사건">${esc(n.text)}</textarea></div>`).join("");
+  const s = $("#stage"), find = id => cur.notes.find(n => n.id === id);
+  const drag = (el, move) => el.addEventListener("pointerdown", e => {
+    if (e.target.closest(".grip button")) return; e.preventDefault(); el.setPointerCapture(e.pointerId);
+    const b = s.getBoundingClientRect(), x0 = e.clientX, y0 = e.clientY, n0 = clone(find(el.dataset.id || el.parentElement.dataset.id)); let p = null;
+    const mv = v => { p = move(n0, (v.clientX-x0)/b.width, (v.clientY-y0)/b.height); Object.assign(find(n0.id), p); place(); };
+    el.addEventListener("pointermove", mv);
+    const up = () => { el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up); if (p) edit(() => {}); };
+    el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  });
+  const r4 = v => +v.toFixed(4);
+  document.querySelectorAll(".note").forEach(el => {
+    const t = $("textarea",el), id = el.dataset.id;
+    t.oninput = () => { edit(() => find(id).text = t.value); place(); };
+    drag($(".grip",el), (n,dx,dy) => ({x:r4(clamp(n.x+dx,0,.845)), y:r4(clamp(n.y+dy,0,.9))}));
+    $(".grip button",el).onclick = () => { const gone = find(id), wid = cur.id; edit(w => w.notes = w.notes.filter(n => n.id !== id), "메모 삭제 전"); renderNotes();
+      toast("메모를 지웠습니다", "되돌리기", () => { if (!cur || cur.id !== wid) return; edit(w => w.notes.push(gone)); renderNotes(); }); };
+  });
+  document.querySelectorAll(".pin").forEach(el => {
+    drag(el, (n,dx) => ({at:r4(clamp(n.at+dx, ...AT))}));
+    el.onkeydown = e => { const d = {ArrowLeft:-.01,ArrowRight:.01}[e.key]; if (!d) return; e.preventDefault(); edit(() => { const n = find(el.dataset.id); n.at = r4(clamp(n.at+d, ...AT)); }); place(); };
+  });
+  place();
+}
+function place(){
+  const s = $("#stage"); if (!s || !cur) return;
+  const k = 1000 / s.clientWidth, L = [];
+  for (const n of cur.notes){
+    const el = $(`.note[data-id="${n.id}"]`), pin = $(`.pin[data-id="${n.id}"]`); if (!el) continue;
+    grow($("textarea",el));
+    const px = n.at*1000, py = curveY(n.at), h = el.offsetHeight*k, w = el.offsetWidth*k, x = n.x*1000, y = Math.min(n.y*460, Math.max(0, 460-h));
+    el.style.left = x/10 + "%"; el.style.top = y/4.6 + "%"; pin.style.left = px/10 + "%"; pin.style.top = py/4.6 + "%";
+    L.push(`<line class="lead" x1="${clamp(px,x,x+w)}" y1="${clamp(py,y,y+h)}" x2="${px}" y2="${py}"/>`);
+  }
+  $("#leads").innerHTML = L.join("");
+}
+let rw = 0; addEventListener("resize", () => { if (innerWidth === rw) return; rw = innerWidth; document.querySelectorAll("#view textarea").forEach(grow); place(); });
+
+/* ================= 이전 버전 · 휴지통 · 백업 ================= */
+const dlg = $("#dlg");
+function show(title, html){ $("#dlgT").textContent = title; $("#dlgB").innerHTML = html; if (!dlg.open) dlg.showModal(); }
+$("#dlgX").onclick = () => dlg.close(); dlg.onclick = e => { if (e.target === dlg) dlg.close(); };
+
+async function showHistory(){
+  await flush(); const id = cur.id, list = await versionsOf(id);
+  show("이전 버전 — " + (cur.title || "제목 없음"), `<p>고치는 동안 자동으로 남긴 기록입니다. 되돌려도 지금 내용은 이 목록에 남습니다.</p>` +
+    (list.map((v,i) => `<div class="row" data-i="${i}"><div class="g">${when(v.at)}<small>${esc(v.why)} · 메모 ${v.data.notes.length}개 · ${size(v.data).toLocaleString()}자</small></div><button data-a="see">내용 보기</button><button data-a="back">되돌리기</button></div>`).join("") || `<p>아직 기록이 없습니다. 내용을 고치면 쌓입니다.</p>`));
+  $("#dlgB").querySelectorAll(".row").forEach(r => { const v = list[r.dataset.i];
+    $("[data-a=see]",r).onclick = () => { const p = $("pre",r); if (p) return p.remove(); const n = document.createElement("pre"); n.textContent = textOf(v.data); r.append(n); };
+    $("[data-a=back]",r).onclick = async () => { const d = normalize(v.data); edit(w => { w.title = d.title; w.fields = d.fields; w.notes = d.notes; w.episodes = d.episodes; }, "되돌리기 전"); await flush(); dlg.close(); render(); toast(when(v.at) + " 내용으로 되돌렸습니다"); };
+  });
+}
+async function showTrash(){
+  await flush(); await reload(); const list = works.filter(w => w.deletedAt && !w.purgedAt).sort((a,b) => b.deletedAt - a.deletedAt);
+  show("휴지통", `<p>삭제한 작품은 직접 완전히 지우기 전까지 여기에 남습니다.${driveOn() ? " 구글 시트에는 완전히 지운 작품도 기록이 남습니다." : ""}</p>` + (list.map(w => `<div class="row" data-id="${esc(w.id)}"><div class="g">${esc(w.title || "제목 없음")}<small>${when(w.deletedAt)} 삭제 · ${size(w).toLocaleString()}자</small></div><button data-a="back">되살리기</button><button class="plain" data-a="kill">완전히 지우기</button></div>`).join("") || `<p>비어 있습니다.</p>`));
+  $("#dlgB").querySelectorAll(".row").forEach(r => { const id = r.dataset.id;
+    $("[data-a=back]",r).onclick = async () => { await untrash(id); dlg.close(); toast("되살렸습니다"); };
+    const k = $("[data-a=kill]",r); k.onclick = async () => { if (!k.dataset.sure){ k.dataset.sure = 1; k.textContent = "정말 지우기 (복구 불가)"; return; }
+      const w = works.find(x => x.id === id), t = Object.assign(blank(), {id, title:w.title, created:w.created, deletedAt:w.deletedAt || Date.now(), purgedAt:Date.now(), updated:Date.now(), episodes:[]});
+      for (const v of await versionsOf(id)) await del("versions", v.id); await put("works", t); await reload(); scheduleSync(0); showTrash(); };
+  });
+}
+function showBackup(){
+  const n = live().length, last = +ls.get(LS+"exported") || 0;
+  show("백업", `<p>작품 ${n}개와 휴지통, 이전 버전을 파일 하나로 내려받습니다. ${last ? "마지막 백업: " + when(last) : "아직 백업한 적이 없습니다."}</p><div class="row"><button class="primary" id="ex">파일로 내보내기</button><button id="im">파일 불러오기</button></div>`);
+  $("#ex").onclick = exportAll; $("#im").onclick = () => $("#file").click();
+}
+async function exportAll(){
+  await flush();
+  const d = new Date(), name = `storyline_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+  const url = URL.createObjectURL(new Blob([JSON.stringify({app:DB, version:1, exported:d.toISOString(), works:await all("works"), versions:(await all("versions")).filter(v => !String(v.id).startsWith("base:"))})], {type:"application/json"}));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+  ls.set(LS+"exported", Date.now()); toast("백업 파일을 만들었습니다");
+}
+$("#file").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  let j; try{ j = JSON.parse(await f.text()); if (j.app !== DB || !Array.isArray(j.works)) throw 0; }catch(err){ return toast("이 위젯의 백업 파일이 아닙니다"); }
+  try{
+    await flush(); const r = await mergeWorks(j.works, true), first = String((j.works.find(w => w && !w.deletedAt) || {}).id || "");
+    for (const v of j.versions || []) if (v && v.id && v.data && !String(v.id).startsWith("base:")) await put("versions", {id:String(v.id), work:String(v.work), at:+v.at || 0, why:String(v.why || ""), data:normalize(v.data)});
+    await reload(); if (dlg.open) dlg.close(); const keep = cur && cur.id; cur = null; await open(keep || first); if (bc) bc.postMessage("*"); scheduleSync(0);
+    toast(`새 작품 ${r.add}개, 갱신 ${r.upd}개` + (r.old ? ` · 지금보다 오래된 ${r.old}개는 [이전 버전]에 넣었습니다` : ""));
+  }catch(err){ console.error(err); toast("불러오는 중 오류가 났습니다. 기존 내용은 그대로입니다"); }
+};
+
+/* 백업 파일·구글 시트에서 받은 작품을 합친다. 더 최근에 고친 쪽이 이기고, 덮이는 내용은 [이전 버전]에 남긴다. */
+async function mergeWorks(list, fromFile){
+  let add = 0, upd = 0, old = 0; const changed = new Set();
+  for (const raw of list || []){
+    if (!raw || typeof raw !== "object") continue;
+    const w = normalize(raw); if (!w.id) continue;
+    const c = await get("works", w.id);
+    if (!c){ await put("works", w); add++; changed.add(w.id); continue; }
+    const cn = normalize(c), diff = textOf(cn) !== textOf(w);
+    if (w.updated > cn.updated){ if (diff && size(cn) > cn.title.length) await snapshot(cn, fromFile ? "불러오기 전" : "다른 기기 내용 받기 전"); await put("works", w); upd++; changed.add(w.id); }
+    else if (fromFile){
+      if (diff){ await snapshot(w, "불러온 파일"); old++; }
+      if (cn.deletedAt && !w.deletedAt && !cn.purgedAt){ cn.deletedAt = 0; cn.updated = Date.now(); await put("works", cn); upd++; changed.add(w.id); }
+    }
+  }
+  return {add, upd, old, changed};
+}
+
+/* 구글 시트에서 받은 작품 합치기: 마지막으로 시트와 맞춘 상태(base)를 기준으로 칸마다 비교한다.
+   한쪽만 고친 칸은 그 내용을, 양쪽이 같은 칸을 다르게 고쳤으면 최근 것을 쓰고 다른 쪽 전체를 [이전 버전]에 남긴다. */
+const J = v => JSON.stringify(v);
+function merge3(b, m, t){
+  const newer = t.updated > m.updated ? t : m, older = newer === t ? m : t; let clash = false;
+  const pick = (bv, mv, tv) => { if (J(mv) === J(tv)) return mv; if (J(mv) === J(bv)) return tv; if (J(tv) === J(bv)) return mv; clash = true; return newer === t ? tv : mv; };
+  const out = clone(newer);
+  out.title = pick(b.title, m.title, t.title);
+  for (const f of FIELDS) out.fields[f[0]] = pick(b.fields[f[0]], m.fields[f[0]], t.fields[f[0]]);
+  out.deletedAt = pick(b.deletedAt, m.deletedAt, t.deletedAt);
+  for (const key of ["notes","episodes"]){
+    const map = side => new Map(side[key].map(x => [x.id, x])), B = map(b), M = map(m), T = map(t);
+    const order = [...newer[key].map(x => x.id), ...older[key].map(x => x.id).filter(id => !map(newer).has(id))];
+    out[key] = order.map(id => pick(B.get(id), M.get(id), T.get(id))).filter(Boolean);
+  }
+  out.updated = Math.max(m.updated, t.updated) + 1;
+  return {out, clash, older};
+}
+async function mergeRemote(list){
+  const changed = new Set();
+  for (const d of list){
+    const c = await get("works", d.id);
+    if (!c){ await put("works", d); changed.add(d.id); continue; }
+    const m = normalize(c); if (m.updated === d.updated) continue;
+    if (m.purgedAt || d.purgedAt){ const w = m.purgedAt && (!d.purgedAt || m.updated >= d.updated) ? m : d; if (w !== m){ await put("works", w); changed.add(d.id); } continue; }
+    const bs = await get("versions", "base:" + d.id), b = bs && normalize(bs.data);
+    if (!b){ if (d.updated > m.updated){ if (textOf(m) !== textOf(d)) await snapshot(m, "다른 기기 내용 받기 전"); await put("works", d); changed.add(d.id); } continue; }
+    const mine = m.updated !== b.updated, theirs = d.updated !== b.updated;
+    if (!theirs) continue;
+    if (!mine){ await put("works", d); changed.add(d.id); continue; }
+    const r = merge3(b, m, d);
+    if (r.clash) await snapshot(r.older, "다른 기기와 같은 칸을 고쳐 합치기 전");
+    await put("works", r.out); changed.add(d.id);
+  }
+  return {changed};
+}
+
+/* ================= 구글 드라이브 저장 =================
+   쓰는 사람마다 자기 구글 계정으로 로그인 → 자기 드라이브에 시트 1개를 만들어 저장한다.
+   권한은 drive.file: 이 위젯이 만든 파일만 볼 수 있고, 드라이브의 다른 파일은 건드리지 못한다.
+   시트에서는 아무것도 지우지 않는다. 삭제한 작품은 '휴지통' '완전히 지움'으로 표시만 한다.      */
+const SCOPE = "https://www.googleapis.com/auth/drive.file", PURGED = "완전히 지움", SYNC_DELAY = 8000, CHUNK = 40000;
+const TABS = ["작품","회차","그래프 메모","_data"], SH = "https://sheets.googleapis.com/v4/spreadsheets", DR = "https://www.googleapis.com/drive/v3/files";
+const drive = {token:"", exp:0, state:"off", last:0, timer:0, running:false, again:false, checked:"", sheet:"", client:null, wait:null, mem:false};
+const driveOn = () => drive.mem || ls.get(LS+"drive") === "1";
+const hasToken = () => !!drive.token && Date.now() < drive.exp;
+const sheetId = () => ls.get(LS+"sheet") || drive.sheet;
+function setDrive(st){
+  drive.state = st; const b = $("#drv"); if (!b) return;
+  const hm = drive.last ? new Date(drive.last).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"}) : "";
+  b.textContent = {off:"구글 드라이브에 저장", need:"드라이브 다시 연결", busy:"드라이브 저장 중…", ok:"드라이브 저장됨 " + hm, err:"드라이브 저장 실패"}[st];
+  b.className = "drv " + st;
+}
+function initDrive(){
+  setDrive(driveOn() ? "need" : "off");
+  if (!GOOGLE_CLIENT_ID) return;
+  const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+  sc.onload = () => { try{
+    const end = (fn, v) => { const w = drive.wait; drive.wait = null; if (w) w[fn](v); };
+    drive.client = google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID, scope:SCOPE,
+      callback: r => {
+        if (r.error) return end("no", new Error("cancel"));
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return end("no", new Error("scope"));
+        drive.token = r.access_token; drive.exp = Date.now() + (+r.expires_in - 120) * 1000; end("ok");
+      },
+      error_callback: e => end("no", new Error(e && e.type === "popup_failed_to_open" ? "popup" : "cancel"))});
+  }catch(e){ console.error(e); } };
+  document.head.append(sc);
+}
+function connectDrive(){
+  if (!GOOGLE_CLIENT_ID) return show("구글 드라이브", `<p>아직 이 위젯의 구글 등록이 끝나지 않아 연결할 수 없습니다. 그동안에도 내용은 이 브라우저에 저장됩니다.</p>`);
+  if (!drive.client) return toast("구글 로그인을 불러오는 중입니다. 잠시 후 다시 눌러 주세요");
+  new Promise((ok, no) => { drive.wait = {ok, no}; drive.client.requestAccessToken({prompt: driveOn() ? "" : "consent"}); })
+    .then(async () => {
+      if (!ls.set(LS+"drive", "1")) drive.mem = true;
+      await sync();
+      if (drive.state === "ok") toast("구글 드라이브에 저장했습니다", "시트 열기", openSheet);
+    })
+    .catch(e => { setDrive(driveOn() ? "need" : "off");
+      toast({scope:"‘Google Drive 파일’ 권한에 체크해야 저장할 수 있습니다", popup:"팝업이 막혔습니다. 이 페이지의 팝업을 허용해 주세요"}[e.message] || "구글 연결을 취소했습니다"); });
+}
+function openSheet(){ const id = sheetId(); if (id) window.open("https://docs.google.com/spreadsheets/d/" + encodeURIComponent(id), "_blank", "noopener"); }
+function disconnectDrive(){
+  try{ if (drive.token) google.accounts.oauth2.revoke(drive.token, () => {}); }catch(e){}
+  drive.token = ""; drive.mem = false; ls.del(LS+"drive"); clearTimeout(drive.timer); drive.timer = 0; setDrive("off");
+}
+function showDrive(){
+  const id = sheetId();
+  show("구글 드라이브", `<p>내 구글 드라이브의 <b>드라마 분석표 (위젯 자동 저장)</b> 시트에도 함께 저장됩니다. 쓰고 나서 몇 초 뒤에 올라가고, 위젯에서 지운 작품도 시트에는 ‘휴지통’ ‘완전히 지움’으로 표시되어 남습니다. 다른 기기나 브라우저에서 같은 구글 계정으로 연결하면 시트의 작품을 불러옵니다.</p>
+    <p>${drive.state === "err" ? "마지막 저장에 실패했습니다. 인터넷 연결을 확인하고 [지금 저장]을 눌러 주세요." : drive.last ? "마지막 저장: " + when(drive.last) : ""}</p>
+    <div class="row">${id ? `<a class="btnlink" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}" target="_blank" rel="noopener">시트 열기</a>` : ""}<button class="primary" id="dsNow">지금 저장</button><button class="plain" id="dsOff">연결 끊기</button></div>`);
+  $("#dsNow").onclick = async () => { dlg.close(); if (!hasToken()) return connectDrive(); await sync(); toast(drive.state === "ok" ? "저장했습니다" : "저장하지 못했습니다"); };
+  $("#dsOff").onclick = () => { disconnectDrive(); dlg.close(); toast("연결을 끊었습니다. 시트는 드라이브에 그대로 남아 있습니다"); };
+}
+function scheduleSync(delay = SYNC_DELAY){
+  if (!driveOn()) return;
+  if (!hasToken()){ if (!drive.running) setDrive("need"); return; }
+  if (delay === 0){ clearTimeout(drive.timer); drive.timer = 0; sync(); return; }
+  if (!drive.timer) drive.timer = setTimeout(() => { drive.timer = 0; sync(); }, delay);
+}
+async function api(url, method = "GET", body){
+  const r = await fetch(url, {method, headers:{Authorization:"Bearer " + drive.token, ...(body ? {"Content-Type":"application/json"} : {})}, body: body ? JSON.stringify(body) : undefined});
+  if (r.status === 401){ drive.token = ""; throw Object.assign(new Error("auth"), {auth:true}); }
+  if (!r.ok) throw Object.assign(new Error("drive " + r.status), {status:r.status});
+  return r.status === 204 ? null : r.json();
+}
+async function ensureSheet(){
+  let id = sheetId();
+  if (id){ try{ const f = await api(`${DR}/${encodeURIComponent(id)}?fields=id,trashed`); if (f.trashed) id = ""; }catch(e){ if (e.auth) throw e; id = ""; } }
+  if (!id){
+    const q = encodeURIComponent("appProperties has { key='storylineWidget' and value='1' } and trashed=false");
+    const l = await api(`${DR}?q=${q}&fields=files(id)&orderBy=createdTime`);
+    id = l.files && l.files[0] ? l.files[0].id : "";
+  }
+  if (!id){
+    let tz = "Asia/Seoul"; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
+    const sp = await api(SH, "POST", {properties:{title:"드라마 분석표 (위젯 자동 저장)", locale:"ko_KR", timeZone:tz},
+      sheets:TABS.map((t,i) => ({properties:{title:t, index:i, hidden:t === "_data", gridProperties:{frozenRowCount:1}}}))});
+    id = sp.spreadsheetId; drive.checked = id;
+    await api(`${DR}/${encodeURIComponent(id)}`, "PATCH", {appProperties:{storylineWidget:"1"}});
+  }
+  drive.sheet = id; ls.set(LS+"sheet", id);
+  if (drive.checked !== id){
+    const sp = await api(`${SH}/${encodeURIComponent(id)}?fields=sheets.properties.title`), have = new Set((sp.sheets || []).map(x => x.properties.title));
+    const add = TABS.filter(t => !have.has(t));
+    if (add.length) await api(`${SH}/${encodeURIComponent(id)}:batchUpdate`, "POST", {requests:add.map(t => ({addSheet:{properties:{title:t, hidden:t === "_data", gridProperties:{frozenRowCount:1}}}}))});
+    drive.checked = id;
+  }
+  return id;
+}
+async function sync(){
+  if (!driveOn()) return;
+  if (!hasToken()) return setDrive("need");
+  if (drive.running){ drive.again = true; return; }
+  drive.running = true; setDrive("busy");
+  try{
+    await flush();
+    const id = await ensureSheet(), enc = encodeURIComponent(id);
+    const got = await api(`${SH}/${enc}/values/${encodeURIComponent("'_data'!A2:ZZ")}?valueRenderOption=UNFORMATTED_VALUE`);
+    const raw = new Map(), incoming = []; let width = 5;
+    for (const r of got.values || []){
+      width = Math.max(width, r.length); const key = String(r[0] ?? ""); if (!key) continue;
+      try{
+        const json = r.slice(4).map(String).join(""), d = normalize(JSON.parse(json)); d.id = key;
+        raw.set(key, {json, full: size(d) > d.title.length});
+        if (r[2] === PURGED){ const t = +r[1] || d.updated; d.updated = Math.max(d.updated, t); d.purgedAt = d.purgedAt || t; d.deletedAt = d.deletedAt || t; }
+        incoming.push(d);
+      }catch(e){ raw.set(key, {row:r}); }
+    }
+    const res = await mergeRemote(incoming);
+    await reload();
+    const rows = works.slice().sort((a,b) => a.created - b.created).map(w => {
+      const r = raw.get(w.id), keep = w.purgedAt && size(w) <= w.title.length && r && r.full;
+      return {w, view: keep ? normalize(JSON.parse(r.json)) : w, json: keep ? r.json : JSON.stringify(w), status: w.purgedAt ? PURGED : w.deletedAt ? "휴지통" : ""};
+    });
+    const extra = [...raw.entries()].filter(([k,v]) => v.row && !works.some(w => w.id === k)).map(([,v]) => v.row);
+    await writeSheet(enc, rows, extra, width);
+    for (const {w, json} of rows){ const b = await get("versions", "base:" + w.id); if (!b || b.data.updated !== w.updated) await put("versions", {id:"base:" + w.id, work:"__base", at:Date.now(), why:"", data:JSON.parse(json)}); }
+    drive.last = Date.now(); setDrive("ok");
+    if (res.changed.size){
+      if (bc) bc.postMessage("*");
+      if (!cur) await open();
+      else if (res.changed.has(cur.id) && !dirty) await open(cur.id);
+      else renderTabs();
+    }
+  }catch(e){ console.error(e); setDrive(e.auth || !hasToken() ? "need" : "err"); }
+  finally{ drive.running = false; if (drive.again){ drive.again = false; scheduleSync(); } }
+}
+const cell = v => { const t = String(v ?? ""); return t.length > 49000 ? t.slice(0, 49000) + "…(이하 생략)" : t; };
+const actOf = at => ["발단","전개","위기","절정","결말"][[.247,.46,.701,.84].filter(v => at >= v).length];
+async function writeSheet(enc, rows, extra, width){
+  const W = [["상태","제목",...FIELDS.map(f => f[1]),"그래프 메모","회차 수","마지막 수정"]], E = [["작품","회차","줄거리","상태"]], N = [["작품","구간","메모","상태"]];
+  const D = [["id","수정 시각","상태","제목","위젯 복원용 데이터 — 고치지 마세요"]];
+  for (const {w, view:v, json, status} of rows){
+    const t = v.title || "제목 없음";
+    W.push([status, t, ...FIELDS.map(f => cell(v.fields[f[0]])), cell(v.notes.slice().sort((a,b) => a.at - b.at).map(n => "· " + n.text.replace(/\n/g," ")).join("\n")), v.episodes.length, new Date(w.updated).toLocaleString("ko-KR")]);
+    v.episodes.forEach(e => E.push([t, e.label, cell(e.text), status]));
+    v.notes.slice().sort((a,b) => a.at - b.at).forEach(n => N.push([t, actOf(n.at), cell(n.text), status]));
+    const parts = []; for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
+    D.push([w.id, String(w.updated), status, t, ...parts]);
+  }
+  extra.forEach(r => D.push(r.map(String)));
+  const wide = Math.max(width, ...D.map(r => r.length)); D.forEach(r => { while (r.length < wide) r.push(""); });
+  const sets = [["작품",W],["회차",E],["그래프 메모",N],["_data",D]];
+  await api(`${SH}/${enc}/values:batchUpdate`, "POST", {valueInputOption:"RAW", data:sets.map(([t,v]) => ({range:`'${t}'!A1`, values:v}))});
+  await api(`${SH}/${enc}/values:batchClear`, "POST", {ranges:sets.map(([t,v]) => `'${t}'!A${v.length + 1}:ZZ`)});
+}
+
+/* ================= 시작 ================= */
+$("#add").onclick = create; $("#navNew").onclick = create; $("#drv").onclick = () => (drive.state === "off" || drive.state === "need") ? connectDrive() : showDrive(); $("#openTrash").onclick = showTrash; $("#openBackup").onclick = showBackup;
+addEventListener("pagehide", flush);
+document.addEventListener("visibilitychange", () => { if (document.hidden){ flush(); scheduleSync(0); } });
+if (bc) bc.onmessage = async () => { await reload(); if (dirty) return renderTabs(); const id = cur && cur.id, w = works.find(x => x.id === id);
+  if (cur && w && !w.deletedAt && w.updated === cur.updated) return renderTabs(); await open(id); };
+openStore().then(async () => { if (mode === "mem") $("#warn").hidden = false; await recover(); await reload(); await open(ls.get(LS+"last")); initDrive(); });
+})();
+</script>
+</body>
+</html>
