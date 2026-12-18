@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Input Archiving</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#FBF3EF; --paper:#FFFCFA; --blob:#F4E6E0; --ink:#1D1C1A; --ink2:#6B6560; --ink3:#A9A19A; --line:#E6D9D2;
+  --mint:#B9E8B4; --pink:#F2A9DA; --peach:#F8C58F; --lilac:#D7C8F4;
+  --en:"Space Grotesk","Pretendard",sans-serif;
+  --round:"Fredoka","Pretendard",sans-serif;
+  --kr:"Pretendard",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--kr);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:960px;margin:0 auto;padding:18px 24px 100px;position:relative}
+.app::before{content:"";position:absolute;left:50%;top:40px;width:760px;height:520px;transform:translateX(-50%);
+  background:var(--blob);border-radius:50%;filter:blur(2px);z-index:-1;opacity:.75}
+
+/* ---------- top bar & hero ---------- */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:4px 2px 14px;border-bottom:1.5px solid var(--ink)}
+.bar .name{font-family:var(--en);font-weight:500;font-size:15px;letter-spacing:-.1px}
+.bar .meta{font-family:var(--en);font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:14px}
+.burger{display:inline-flex;flex-direction:column;gap:3.5px}
+.burger i{display:block;width:18px;height:1.5px;background:var(--ink)}
+.hero{display:grid;grid-template-columns:1fr 230px;gap:18px;align-items:center;padding:26px 2px 8px}
+.hero h1{font-family:var(--round);font-weight:600;font-size:48px;line-height:1.04;letter-spacing:-.8px;margin:0}
+.hero p{margin:12px 0 0;font-size:14.5px;color:var(--ink2);line-height:1.6}
+.hero svg{width:100%;height:auto}
+@media (max-width:640px){.hero{grid-template-columns:1fr;gap:0}.hero .art{order:-1;width:200px;margin:0 0 -6px auto}.hero h1{font-size:36px}.hero h1 br{display:none}.app{padding:14px 16px 100px}}
+
+/* ---------- highlighter labels ---------- */
+.hl{display:inline-flex;align-items:center;gap:2px;font-family:var(--en);font-weight:500;text-transform:uppercase;letter-spacing:.2px;
+  padding:1px 6px 0;line-height:1.25;border-radius:2px}
+.hl.mint{background:var(--mint)}.hl.pink{background:var(--pink)}.hl.peach{background:var(--peach)}.hl.lilac{background:var(--lilac)}
+.kicker{font-family:var(--en);font-size:13px;color:var(--ink);margin:0 0 8px;display:block}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--ink);background:var(--paper);border-radius:999px;
+  padding:8px 16px;font-size:13.5px;font-weight:600;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.dark{background:var(--ink);color:var(--paper)}
+.btn.ghost{border-color:transparent;background:transparent;padding-left:4px;padding-right:4px;font-weight:500;color:var(--ink2)}
+.btn.sm{padding:6px 13px;font-size:12.5px}
+.btn .ar{font-family:var(--en);font-size:15px;line-height:1}
+
+/* ---------- toolbar ---------- */
+.toolbar{display:flex;align-items:center;gap:10px;margin:22px 0 18px;flex-wrap:wrap}
+.search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;background:var(--paper);
+  border:1.5px solid var(--ink);border-radius:12px;padding:9px 14px}
+.search input{border:0;outline:0;background:transparent;width:100%;font-size:14px}
+.search input::placeholder{color:var(--ink3)}
+.count{font-family:var(--en);font-size:12.5px;color:var(--ink2)}
+
+/* ---------- shelf ---------- */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 20px}
+.book{background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;align-items:stretch;align-self:start}
+.book .cv{position:relative;aspect-ratio:2/3;border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--paper);
+  transition:transform .18s}
+.book:hover .cv{transform:translateY(-4px) rotate(-.6deg)}
+.book .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:14px 13px}
+.ph .t{font-size:17px;font-weight:700;line-height:1.3;word-break:keep-all;letter-spacing:-.3px}
+.ph .a{font-family:var(--en);font-size:11px;color:var(--ink2)}
+.ph svg{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);width:70%;height:auto}
+.book .ep{margin-top:11px;font-size:12px}
+.book .ti{font-weight:700;font-size:15px;line-height:1.35;margin-top:6px;word-break:keep-all;letter-spacing:-.2px}
+.book .au{font-size:12.5px;color:var(--ink2);margin-top:2px}
+.book .ol{font-size:12px;color:var(--ink2);margin-top:4px;line-height:1.45}
+.empty{grid-column:1/-1;text-align:center;padding:36px 10px 44px;border:1.5px dashed var(--ink3);border-radius:22px;background:rgba(255,252,250,.6)}
+.empty svg{width:150px;height:auto}
+.empty .big{font-family:var(--round);font-weight:600;font-size:25px;letter-spacing:-.3px;margin-top:4px}
+.empty p{color:var(--ink2);margin:6px 0 18px;font-size:14px}
+
+/* ---------- spine shelf ---------- */
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;background:var(--paper)}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--paper)}
+.rack{display:flex;flex-wrap:wrap;align-items:flex-end;gap:26px 5px;padding:0 10px 4px;
+  background:linear-gradient(to bottom,transparent 300px,var(--ink) 300px,var(--ink) 303px,transparent 303px) 0 0/100% 326px repeat-y}
+.sp{height:300px;display:flex;align-items:flex-end;border:0;background:none;padding:0;position:relative}
+.sp > *{transition:transform .18s}
+.sp:hover > *{transform:translateY(-10px)}
+.simg{height:288px;width:auto;max-width:96px;display:block;border-radius:3px 3px 1px 1px;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+.gs{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;
+  border:1.5px solid var(--ink);border-radius:4px 4px 2px 2px;padding:14px 0 10px;background-size:cover;background-position:center;
+  box-shadow:inset -3px 0 0 rgba(0,0,0,.07),inset 3px 0 0 rgba(255,255,255,.28)}
+.gs .gt{writing-mode:vertical-rl;text-orientation:mixed;font-weight:800;font-size:14.5px;letter-spacing:1.5px;line-height:1.15;max-height:62%;overflow:hidden;position:relative;z-index:1}
+.gs .ga{writing-mode:vertical-rl;font-size:11px;font-weight:600;opacity:.85;max-height:22%;overflow:hidden;position:relative;z-index:1}
+.gs .gp{font-family:var(--en);font-size:8.5px;font-weight:600;letter-spacing:.3px;text-align:center;line-height:1.1;padding:0 3px;position:relative;z-index:1;word-break:keep-all}
+.gs .band{position:absolute;left:0;right:0;bottom:22%;height:9px;opacity:.95}
+.gs .dot{position:absolute;top:8px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
+.gs.cv .gt,.gs.cv .ga{background:rgba(255,252,250,.9);color:var(--ink);padding:6px 2px;border-radius:3px}
+.gs.cv .gp{background:rgba(255,252,250,.9);color:var(--ink);border-radius:3px;padding:2px 3px}
+.spname{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);font-size:10.5px;white-space:nowrap;color:var(--ink2);opacity:0;transition:opacity .15s;pointer-events:none;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.sp:hover .spname{opacity:1}
+
+/* ---------- detail ---------- */
+.card{background:var(--paper);border:1.5px solid var(--ink);border-radius:26px;padding:28px 28px 22px;position:relative}
+.top{display:grid;grid-template-columns:1fr 236px;gap:26px;align-items:start}
+.media{display:flex;gap:12px;align-items:flex-start}
+.media .mcol{display:flex;flex-direction:column}
+.media .mcol.c{flex:1}
+.spbox{width:54px;height:255px;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;position:relative;outline-offset:3px}
+.spbox .simg{height:255px;max-width:60px}
+.spbox.drag{outline:2px dashed var(--ink)}
+.spbox .rm{position:absolute;top:-8px;right:-8px;border:1.5px solid var(--ink);background:var(--paper);border-radius:999px;font-size:10px;padding:1px 6px;display:none;z-index:2}
+.spbox:hover .rm{display:block}
+.yes{display:flex;gap:8px;align-items:center}
+.yes a{font-family:var(--en);font-size:12px;color:var(--ink);white-space:nowrap;border-bottom:1.5px solid var(--peach);text-decoration:none}
+.ystat{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.ystat.ok{color:#3E8F4C}
+.lbl{font-family:var(--en);font-size:11.5px;color:var(--ink2);display:block;letter-spacing:.2px}
+.title{width:100%;border:0;outline:0;background:transparent;font-size:38px;font-weight:600;line-height:1.18;letter-spacing:-1.2px;
+  padding:2px 0 0;resize:none;overflow:hidden;word-break:keep-all}
+.title::placeholder{color:#D6CCC4}
+.fields{margin-top:16px;border-top:1.5px solid var(--ink)}
+.frow{display:grid;grid-template-columns:96px 1fr;align-items:center;border-bottom:1px solid var(--line);padding:9px 0}
+.frow .lbl{font-size:12px}
+.sinput{width:100%;border:0;outline:0;background:transparent;font-size:16px;font-weight:600;padding:2px 0}
+.sinput::placeholder{color:#CBC1B9;font-weight:500}
+.epwrap{display:flex;align-items:baseline;gap:5px}
+.epwrap input{font-family:var(--en);font-size:20px;font-weight:500;width:5ch;-moz-appearance:textfield}
+.epwrap input::-webkit-outer-spin-button,.epwrap input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.epwrap span{font-size:14px;color:var(--ink2)}
+.frow.one .sinput{font-weight:500;font-size:14.5px}
+
+.cover{position:relative;aspect-ratio:2/3;border:1.5px solid var(--ink);border-radius:16px;overflow:hidden;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.cover img{width:100%;height:100%;object-fit:cover}
+.cover .hint{font-size:12px;color:var(--ink2);line-height:1.5;padding:10px}
+.cover .hint svg{width:58px;height:auto;display:block;margin:0 auto 6px}
+.cover.drag{outline:2px dashed var(--ink);outline-offset:4px}
+.cover .rm{position:absolute;top:8px;right:8px;border:1.5px solid var(--ink);background:var(--paper);border-radius:999px;font-size:11px;padding:2px 9px;display:none}
+.cover:hover .rm{display:block}
+
+.secs{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:30px 0 14px}
+.secs .kicker{width:100%;margin:0}
+.stab{border:0;background:none;padding:0;display:flex;align-items:center;gap:6px;position:relative}
+.stab .hl{font-size:19px;opacity:.55;transition:opacity .15s}
+.stab .ko{font-size:12.5px;color:var(--ink2);font-weight:600}
+.stab.on .hl,.stab:hover .hl{opacity:1}
+.stab .dot{width:6px;height:6px;border-radius:50%;background:var(--ink);display:none;margin-left:-2px}
+.stab.has .dot{display:block}
+.secs .all{margin-left:auto}
+@media (max-width:640px){.top{grid-template-columns:1fr}.media{max-width:260px}.spbox,.spbox .simg{height:210px}.rack{gap:26px 3px}.card{padding:20px 16px;border-radius:20px}
+  .title{font-size:28px}.frow{grid-template-columns:74px 1fr}.stab .hl{font-size:15px}.secs .all{margin-left:0}}
+
+.panel{border:1.5px solid var(--ink);border-radius:20px;padding:16px 20px 10px;background:#FFFEFC;position:relative}
+.panel .ph-ttl{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.panel .ph-ttl .hl{font-size:15px}
+.panel .ph-ttl b{font-size:14px}
+.panel+.panel{margin-top:16px}
+.ta{width:100%;min-height:360px;border:0;outline:0;resize:vertical;background:
+  repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);
+  line-height:32px;font-size:16px;padding:0 2px;overflow:hidden}
+.ta::placeholder{color:var(--ink3)}
+.allmode .ta{min-height:224px}
+.pfoot{display:flex;justify-content:space-between;align-items:center;font-family:var(--en);font-size:11.5px;color:var(--ink2);padding-top:6px;margin-top:4px}
+
+.dbar{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px;gap:10px}
+.dfoot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;gap:10px;flex-wrap:wrap}
+.saved{font-family:var(--en);font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+.saved i{width:7px;height:7px;border-radius:50%;background:#5FB86A;display:inline-block}
+.saved.busy i{background:var(--peach)}
+.saved.bad i{background:#E0567A}
+.confirm{display:none;align-items:center;gap:8px;font-size:13px}
+.confirm.on{display:flex}
+.switch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.switch::-webkit-scrollbar{display:none}
+.switch button{flex:0 0 auto;max-width:170px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid var(--ink);
+  background:transparent;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+.switch button.on{background:var(--ink);color:var(--paper)}
+
+/* ---------- nav ---------- */
+.nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:20;display:flex;gap:2px;
+  background:var(--paper);border:1.5px solid var(--ink);border-radius:999px;padding:4px}
+.nav button{border:0;background:transparent;border-radius:999px;padding:7px 15px;font-weight:600;font-size:13px;white-space:nowrap;display:flex;align-items:center;gap:6px}
+.nav button.on{background:var(--ink);color:var(--paper)}
+.nav svg{width:16px;height:16px}
+
+/* ---------- sheet & toast ---------- */
+.veil{position:fixed;inset:0;background:rgba(29,28,26,.28);display:none;align-items:center;justify-content:center;z-index:40;padding:20px}
+.veil.on{display:flex}
+.sheet{background:var(--paper);border:1.5px solid var(--ink);border-radius:24px;padding:24px;max-width:440px;width:100%}
+.sheet h2{font-family:var(--round);font-weight:600;font-size:30px;letter-spacing:-.4px;margin:0}
+.sheet p{font-size:13.5px;color:var(--ink2);line-height:1.65;margin:10px 0 18px}
+.sheet .row{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-80px);transition:transform .25s;z-index:60;
+  background:var(--ink);color:var(--paper);border-radius:999px;padding:8px 18px;font-size:13px}
+.toast.on{transform:translate(-50%,0)}
+.warn{background:#FDE7EF;border:1.5px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:13px;margin:14px 0 0;display:none}
+.warn.on{display:block}
+.doodle path,.doodle circle,.doodle line,.doodle rect{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.doodle .f{fill:var(--ink);stroke:none}
+.drv{font-family:var(--kr)}
+.sheet a.btn{text-decoration:none;color:inherit}
+.drv.need,.drv.err{border-color:#C9457A;color:#C9457A}
+.drv.ok{background:var(--mint)}
+.sect{border-top:1.5px solid var(--line);margin-top:18px;padding-top:14px}
+.sect h3{font-family:var(--round);font-weight:600;font-size:20px;margin:0}
+.sect p{margin:6px 0 12px}
+.trow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.trow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trow small{color:var(--ink2);font-family:var(--en)}
+.sheet{max-height:calc(100vh - 40px);overflow:auto}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="bar">
+    <span class="name">Input Archiving</span>
+    <span class="meta"><button class="btn sm drv" id="drv">구글 드라이브에 저장</button><span id="topCount"></span><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span></span>
+  </div>
+
+  <section class="hero" id="hero">
+    <div>
+      <h1>A slow way to read, <br>note and keep stories.</h1>
+      <p>읽은 작품을 1화부터 10화까지 한 칸씩 뜯어보고 쌓아 두는 기록장</p>
+    </div>
+    <svg class="doodle art" viewBox="0 0 230 150" aria-hidden="true">
+      <!-- burst lines -->
+      <path d="M115 30 L112 8"/><path d="M135 34 L146 14"/><path d="M95 34 L82 15"/><path d="M152 46 L172 34"/><path d="M78 47 L58 37"/><path d="M158 64 L181 62"/><path d="M72 65 L49 64"/>
+      <!-- sparkle -->
+      <path d="M117 48 C119 58 121 61 130 63 C121 65 119 68 117 78 C115 68 113 65 104 63 C113 61 115 58 117 48Z"/>
+      <!-- open book -->
+      <path d="M60 104 C80 92 100 92 115 102 C130 92 150 92 170 104 L170 134 C150 122 130 122 115 132 C100 122 80 122 60 134 Z"/>
+      <path d="M115 102 L115 132"/>
+      <path d="M72 106 C84 101 96 101 106 106"/><path d="M72 114 C84 109 96 109 106 114"/>
+      <path d="M124 106 C134 101 146 101 158 106"/><path d="M124 114 C134 109 146 109 158 114"/>
+      <!-- stray marks -->
+      <path d="M22 88 q6 -10 12 0 t12 0"/><circle cx="200" cy="96" r="5"/><path d="M194 128 l10 -10 M194 118 l10 10"/>
+      <circle class="f" cx="38" cy="122" r="2.4"/><circle class="f" cx="48" cy="130" r="1.8"/><circle class="f" cx="210" cy="60" r="2.2"/>
+      <path d="M200 20 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3z"/>
+    </svg>
+  </section>
+
+  <div class="warn" id="warn">이 브라우저에서는 저장 공간을 쓸 수 없어 새로고침하면 내용이 사라져요. 하단 <b>Backup</b>으로 꼭 내보내 주세요.</div>
+
+  <main id="view"></main>
+</div>
+
+<nav class="nav">
+  <button data-nav="shelf" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l3.5-1 3 15.5-3.5 1z"/></svg>Archive</button>
+  <button data-nav="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New</button>
+  <button data-nav="backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Backup</button>
+</nav>
+
+<div class="veil" id="veil">
+  <div class="sheet">
+    <h2>Backup</h2>
+    <p>기록은 <b>지금 쓰는 브라우저</b>에 저장돼요. 다른 컴퓨터나 휴대폰에서 이어 쓰려면 여기서 파일로 내보낸 뒤, 그쪽에서 불러오세요.</p>
+    <div class="row">
+      <button class="btn dark" id="exp">파일로 내보내기 <span class="ar">→</span></button>
+      <button class="btn" id="impBtn">파일 불러오기</button>
+      <button class="btn ghost" id="closeVeil">닫기</button>
+    </div>
+    <div class="sect" id="driveSect"></div>
+    <div class="sect" id="trashSect"></div>
+    <input type="file" id="imp" accept="application/json,.json" hidden>
+  </div>
+</div>
+<input type="file" id="coverFile" accept="image/*" hidden>
+<input type="file" id="spineFile" accept="image/*" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+"use strict";
+/* 구글 드라이브 저장용 OAuth 클라이언트 ID (Google Cloud에서 발급. 공개돼도 되는 값) */
+const GOOGLE_CLIENT_ID = "58075590085-q2ddfnnl7dmoe0knkj0n2ulk8vhqqv0i.apps.googleusercontent.com";
+/* ================= storage ================= */
+const DB_NAME = "input-archiving", STORE = "works", LS_KEY = "input-archiving-v1";
+let mode = "idb", idb = null, mem = new Map();
+
+function openIDB(){
+  return new Promise((res, rej) => {
+    try{
+      const r = indexedDB.open(DB_NAME, 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(STORE, {keyPath:"id"});
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    }catch(e){ rej(e); }
+  });
+}
+function tx(type){ return idb.transaction(STORE, type).objectStore(STORE); }
+function idbAll(){ return new Promise((res, rej) => { const q = tx("readonly").getAll(); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+function idbPut(w){ return new Promise((res, rej) => { const q = tx("readwrite").put(w); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); }
+function idbDel(id){ return new Promise((res, rej) => { const q = tx("readwrite").delete(id); q.onsuccess = () => res(); q.onerror = () => rej(q.error); }); }
+function lsLoad(){ try{ return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); }catch(e){ return null; } }
+function lsSave(){ try{ localStorage.setItem(LS_KEY, JSON.stringify([...mem.values()])); return true; }catch(e){ return false; } }
+
+const store = {
+  async init(){
+    try{ idb = await openIDB(); (await idbAll()).forEach(w => mem.set(w.id, w)); mode = "idb"; return; }catch(e){}
+    const ls = lsLoad();
+    if (ls){ ls.forEach(w => mem.set(w.id, w)); mode = "ls"; try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); }catch(e){ mode = "mem"; } }
+    else mode = "mem";
+    if (mode === "mem") document.getElementById("warn").classList.add("on");
+  },
+  all(){ return [...mem.values()].filter(w => !w.deletedAt); },
+  raw(){ return [...mem.values()]; },
+  get(id){ const w = mem.get(id); return w && !w.deletedAt ? w : undefined; },
+  getRaw(id){ return mem.get(id); },
+  async put(w){
+    mem.set(w.id, w);
+    if (mode === "idb"){ try{ await idbPut(w); return true; }catch(e){ return false; } }
+    if (mode === "ls") return lsSave();
+    return true;
+  },
+  async del(id){
+    mem.delete(id);
+    if (mode === "idb"){ try{ await idbDel(id); }catch(e){} }
+    else if (mode === "ls") lsSave();
+  }
+};
+const pref = {
+  get(k){ try{ return localStorage.getItem("ia-"+k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem("ia-"+k, v); }catch(e){} }
+};
+
+/* ================= helpers ================= */
+const $ = (s, el=document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const nf = n => Number(n).toLocaleString("ko-KR");
+const SECS = [
+  {k:"syn", f:"synopsis", e:"Synopsis",  c:"mint",  ko:"작품설명",   ph:"어떤 이야기인지, 로그라인·키워드·첫인상을 적어요."},
+  {k:"ep1", f:"ep1",      e:"Ep.01",     c:"pink",  ko:"1화",        ph:"1화에서 무엇으로 시작하는지, 첫 문장·훅·끊는 지점을 적어요."},
+  {k:"ep2", f:"ep2_5",    e:"Ep.02–05",  c:"peach", ko:"2화 – 5화",  ph:"2~5화에서 인물·갈등이 어떻게 깔리는지 적어요."},
+  {k:"ep6", f:"ep6_10",   e:"Ep.06–10",  c:"lilac", ko:"6화 – 10화", ph:"6~10화에서 무엇이 터지고, 왜 계속 읽게 되는지 적어요."}
+];
+const HL = ["mint","pink","peach","lilac"];
+const PAPERS = ["#FFFCFA","#FDF1F6","#FFF5EA","#F6F2FD"];
+const DOODLES = [
+  `<svg class="doodle" viewBox="0 0 100 100"><path d="M50 14 C53 38 58 43 82 46 C58 49 53 54 50 80 C47 54 42 49 18 46 C42 43 47 38 50 14Z"/><path d="M80 14 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2z"/><circle class="f" cx="22" cy="80" r="2.6"/><circle class="f" cx="30" cy="88" r="1.8"/></svg>`,
+  `<svg class="doodle" viewBox="0 0 100 100"><path d="M20 30 q10 -14 20 0 t20 0 t20 0"/><path d="M20 52 q10 -14 20 0 t20 0 t20 0"/><path d="M20 74 q10 -14 20 0 t20 0 t20 0"/></svg>`,
+  `<svg class="doodle" viewBox="0 0 100 100"><path d="M50 50 m0 -4 a4 4 0 1 1 -4 4 a9 9 0 1 1 9 9 a15 15 0 1 1 -15 -15 a22 22 0 1 1 22 22"/><path d="M80 16 l8 8 M88 16 l-8 8"/></svg>`,
+  `<svg class="doodle" viewBox="0 0 100 100"><path d="M26 70 L50 22 L74 70 Z"/><circle cx="50" cy="56" r="8"/><path d="M16 84 L84 84"/><path d="M20 20 l4 4 M84 30 l-5 3"/><circle class="f" cx="76" cy="18" r="2.4"/></svg>`,
+  `<svg class="doodle" viewBox="0 0 100 100"><path d="M18 64 C30 52 44 52 50 60 C56 52 70 52 82 64 L82 82 C70 72 56 72 50 80 C44 72 30 72 18 82 Z"/><path d="M50 60 L50 80"/><path d="M50 44 L50 28 M38 46 L30 32 M62 46 L70 32"/></svg>`
+];
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("on"), 1800); }
+function sorted(){ return store.all().sort((a,b) => (b.created||0) - (a.created||0)); }
+function blank(){ return {id:uid(), title:"", author:"", publisher:"", episodes:"", oneline:"", yes24:"", spine:"", cover:"", synopsis:"", ep1:"", ep2_5:"", ep6_10:"", created:Date.now(), updated:Date.now()}; }
+const SPC = [
+  {bg:"#F2A9DA",fg:"#1D1C1A",band:"#1D1C1A"},{bg:"#B9E8B4",fg:"#1D1C1A",band:"#F2A9DA"},{bg:"#F8C58F",fg:"#1D1C1A",band:"#FFFCFA"},
+  {bg:"#D7C8F4",fg:"#1D1C1A",band:"#B9E8B4"},{bg:"#1D1C1A",fg:"#FFFCFA",band:"#F8C58F"},{bg:"#FFFCFA",fg:"#1D1C1A",band:"#D7C8F4"},
+  {bg:"#2F4B7C",fg:"#FFFCFA",band:"#F2A9DA"},{bg:"#E46B5A",fg:"#FFFCFA",band:"#1D1C1A"},{bg:"#EFE3D0",fg:"#1D1C1A",band:"#2F4B7C"}
+];
+const yesCover = id => `https://image.yes24.com/goods/${id}/XL`;
+const yesSpine = id => `https://image.yes24.com/goods/${id}/SIDE/XL`;
+const coverOf = w => w.cover || (w.yes24 ? yesCover(w.yes24) : "");
+function parseYes(v){ const s = String(v||"").trim(); const m = s.match(/goods\/(?:detail\/)?(\d{5,})/i) || s.match(/^(\d{5,})$/); return m ? m[1] : ""; }
+function spineW(w){ const n = parseInt(w.episodes,10); return n > 0 ? Math.round(Math.min(64, Math.max(30, 24 + Math.sqrt(n) * 1.7))) : 38; }
+function genSpine(w, ht, wd){
+  const h = hash(w.id), c = SPC[h % SPC.length], cv = coverOf(w);
+  return `<span class="gs ${cv ? "cv" : ""}" style="width:${wd}px;height:${ht}px;background-color:${c.bg};color:${c.fg};${cv ? `background-image:url('${cv}');` : ""}">
+    ${cv ? "" : `<span class="band" style="background:${c.band}"></span><i class="dot"></i>`}
+    <span class="gt">${esc(w.title || "제목 없음")}</span>
+    ${w.author ? `<span class="ga">${esc(w.author)}</span>` : ""}
+    <span class="gp">${esc(w.publisher || "")}</span>
+  </span>`;
+}
+function spineMedia(w, ht){
+  const src = w.spine || (w.yes24 ? yesSpine(w.yes24) : "");
+  const gen = genSpine(w, ht, spineW(w));
+  if (!src) return gen;
+  return `<img class="simg" src="${src}" alt="" referrerpolicy="no-referrer"><template class="gen">${gen}</template>`;
+}
+function wireSpines(root){
+  root.querySelectorAll("img.simg").forEach(img => {
+    const swap = () => { const t = img.nextElementSibling; if (t && t.tagName === "TEMPLATE"){ const span = document.createElement("span"); span.innerHTML = t.innerHTML; img.replaceWith(span.firstElementChild); t.remove(); } };
+    const check = () => { if (!img.naturalWidth || img.naturalWidth / img.naturalHeight > 0.42) swap(); };
+    img.addEventListener("error", swap); img.addEventListener("load", check);
+    if (img.complete) check();
+  });
+}
+function hash(s){ let h = 0; for (const c of String(s)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; }
+
+function compressImage(file, maxH){
+  return new Promise((res, rej) => {
+    if (!file || !file.type.startsWith("image/")) return rej(new Error("이미지 파일이 아니에요"));
+    const fr = new FileReader();
+    fr.onerror = () => rej(fr.error);
+    fr.onload = () => {
+      const img = new Image();
+      img.onerror = () => rej(new Error("이미지를 읽지 못했어요"));
+      img.onload = () => {
+        const sc = maxH ? Math.min(1, (maxH * 2) / img.height) : Math.min(1, 560 / img.width);
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0,0,c.width,c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", 0.84));
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+/* ================= state ================= */
+let shelfMode = pref.get("shelf") || "spine";
+let view = "shelf", currentId = null, query = "", section = pref.get("sec") || "syn", allMode = pref.get("all") === "1";
+function setNav(){ document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.nav === (view === "detail" ? "" : view))); }
+function setTop(){ $("#topCount").textContent = `${nf(store.all().length)} ${store.all().length === 1 ? "work" : "works"}`; }
+
+/* ================= shelf ================= */
+function renderShelf(){
+  view = "shelf"; setNav(); $("#hero").style.display = "";
+  $("#view").innerHTML = `
+    <div class="toolbar">
+      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" placeholder="작품명·작가로 찾기" value="${esc(query)}"></label>
+      <button class="btn dark" id="add">New input <span class="ar">→</span></button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <span class="kicker" style="margin:0">What I've archived:</span>
+      <span class="seg" id="seg"><button data-m="spine">책등</button><button data-m="cover">표지</button></span>
+    </div>
+    <section class="shelf" id="shelf"></section>`;
+  $("#q").addEventListener("input", e => { query = e.target.value; renderGrid(); });
+  $("#add").onclick = newWork;
+  document.querySelectorAll("#seg button").forEach(b => b.onclick = () => { shelfMode = b.dataset.m; pref.set("shelf", shelfMode); renderGrid(); });
+  renderGrid();
+}
+function renderGrid(){
+  const list = sorted().filter(w => {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    return [w.title, w.author, w.oneline].some(s => (s||"").toLowerCase().includes(q));
+  });
+  const total = store.all().length;
+  setTop();
+  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.m === shelfMode));
+  const sh = $("#shelf");
+  if (list.length && shelfMode === "spine"){ sh.className = "rack"; sh.innerHTML = list.map(w => `<button class="sp" data-id="${w.id}" title="${esc((w.title||"제목 없음") + (w.author ? " · " + w.author : ""))}">${spineMedia(w, 248 + (hash(w.id) % 5) * 11)}<span class="spname">${esc(w.title||"제목 없음")}</span></button>`).join(""); wireSpines(sh); }
+  else { sh.className = "shelf"; sh.innerHTML = list.length ? list.map((w,i) => bookHTML(w,i)).join("") : emptyHTML(total); }
+  const e2 = $("#add2"); if (e2) e2.onclick = newWork;
+  document.querySelectorAll(".book,.sp").forEach(b => b.onclick = () => openWork(b.dataset.id));
+}
+function bookHTML(w, i){
+  const h = hash(w.id);
+  const cv = coverOf(w);
+  const cover = cv ? `<img src="${cv}" alt="" referrerpolicy="no-referrer">`
+    : `<div class="ph" style="background:${PAPERS[h%4]}"><div class="t">${esc(w.title || "제목 없음")}</div>${DOODLES[h%DOODLES.length]}<div class="a">${esc(w.author) || "&nbsp;"}</div></div>`;
+  const ep = w.episodes ? `${nf(w.episodes)} EP` : "New";
+  return `<button class="book" data-id="${w.id}">
+    <div class="cv">${cover}</div>
+    <div class="ep"><span class="hl ${HL[i%4]}">${esc(ep)} →</span></div>
+    <div class="ti">${esc(w.title || "제목 없음")}</div>
+    ${w.author ? `<div class="au">${esc(w.author)}</div>` : ""}
+    ${w.oneline ? `<div class="ol">${esc(w.oneline)}</div>` : ""}
+  </button>`;
+}
+function emptyHTML(total){
+  if (total) return `<div class="empty">${DOODLES[2]}<div class="big">Nothing found.</div><p>검색어를 바꿔 보세요.</p></div>`;
+  return `<div class="empty">${DOODLES[4]}<div class="big">It's time to archive your first input.</div><p>읽은 작품을 하나 꽂아 볼까요?</p><button class="btn dark" id="add2">Let's start <span class="ar">→</span></button></div>`;
+}
+
+/* ================= detail ================= */
+let saveTimer = null;
+function openWork(id){ currentId = id; pref.set("last", id); renderDetail(); window.scrollTo({top:0}); }
+async function newWork(){ const w = blank(); await store.put(w); scheduleSync(); currentId = w.id; section = "syn"; renderDetail(true); window.scrollTo({top:0}); }
+
+function renderDetail(focusTitle){
+  const w = store.get(currentId);
+  if (!w){ renderShelf(); return; }
+  view = "detail"; setNav(); setTop(); $("#hero").style.display = "none";
+  const others = sorted().filter(x => x.id !== w.id).slice(0, 4);
+  $("#view").innerHTML = `
+    <div class="toolbar" style="margin:18px 0 14px">
+      <button class="btn sm" id="back"><span class="ar">←</span> Archive</button>
+      <div class="switch">${others.map(t => `<button data-id="${t.id}">${esc(t.title||"제목 없음")}</button>`).join("")}</div>
+      <span class="count" style="margin-left:auto" id="savedAt"></span>
+    </div>
+    <article class="card">
+      <div class="top">
+        <div>
+          <span class="lbl">Title</span>
+          <textarea class="title" id="f-title" rows="1" placeholder="작품명">${esc(w.title)}</textarea>
+          <div class="fields">
+            <div class="frow"><span class="lbl">Author · 작가</span><input class="sinput" id="f-author" placeholder="작가 이름" value="${esc(w.author)}"></div>
+            <div class="frow"><span class="lbl">Publisher</span><input class="sinput" id="f-publisher" placeholder="출판사 (책등 아래에 들어가요)" value="${esc(w.publisher)}"></div>
+            <div class="frow"><span class="lbl">Total · 총 회차</span><div class="epwrap"><input class="sinput" id="f-episodes" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(w.episodes)}"><span>화</span></div></div>
+            <div class="frow one"><span class="lbl">One line</span><input class="sinput" id="f-oneline" placeholder="아카이브 카드에 보일 한 줄" value="${esc(w.oneline)}"></div>
+            <div class="frow one"><span class="lbl">YES24</span><div><div class="yes"><input class="sinput" id="f-yes" placeholder="종이책이면 YES24 상품 링크를 붙여넣어요" value="${w.yes24 ? "https://www.yes24.com/product/goods/" + w.yes24 : ""}"><a id="yesFind" target="_blank" rel="noopener" href="https://www.yes24.com/product/search?query=${encodeURIComponent(w.title||"")}">YES24에서 찾기 ↗</a></div><div class="ystat ${w.yes24 ? "ok" : ""}" id="ystat">${w.yes24 ? "책등·표지를 YES24에서 불러와요" : "링크를 넣으면 실제 책등과 표지가 들어가요"}</div></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="media">
+            <div class="mcol"><span class="lbl" style="margin-bottom:6px">Spine</span>
+              <div class="spbox" id="spbox" tabindex="0" title="클릭하거나 책등 사진을 끌어다 놓기·붙여넣기">${spineMedia(w, 255)}${w.spine ? `<button class="rm" id="rmSpine">×</button>` : ""}</div></div>
+            <div class="mcol c"><span class="lbl" style="margin-bottom:6px">Cover · 표지</span>
+              <div class="cover" id="cover" tabindex="0">${coverOf(w) ? `<img src="${coverOf(w)}" alt="표지" referrerpolicy="no-referrer">${w.cover ? `<button class="rm" id="rmCover">지우기</button>` : ""}` : `<div class="hint">${DOODLES[0]}클릭하거나<br>이미지를 끌어다 놓기</div>`}</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="secs">
+        <span class="kicker">What I noted:</span>
+        ${SECS.map(s => `<button class="stab ${(!allMode && s.k===section)?"on":""} ${w[s.f]?"has":""}" data-s="${s.k}"><span class="hl ${s.c}">${s.e}<span class="arw">${(!allMode && s.k===section)?"↓":"→"}</span></span><span class="ko">${s.ko}</span><i class="dot"></i></button>`).join("")}
+        <button class="btn sm ghost all" id="allBtn">${allMode ? "탭으로 보기" : "한 번에 보기"} <span class="ar">↓</span></button>
+      </div>
+      <div id="panels" class="${allMode?"allmode":""}"></div>
+
+      <div class="dfoot">
+        <span class="saved" id="saved"><i></i>Saved</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="confirm" id="confirm"><span>정말 지울까요?</span><button class="btn sm dark" id="yesDel">지우기</button><button class="btn sm" id="noDel">취소</button></div>
+          <button class="btn sm ghost" id="del">작품 삭제</button>
+        </div>
+      </div>
+    </article>`;
+  renderPanels(w);
+
+  const title = $("#f-title");
+  autosize(title);
+  title.addEventListener("input", () => { autosize(title); update("title", title.value); });
+  title.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("#f-author").focus(); } });
+  $("#f-author").addEventListener("input", e => update("author", e.target.value));
+  $("#f-episodes").addEventListener("input", e => update("episodes", e.target.value === "" ? "" : Math.max(0, parseInt(e.target.value,10)||0)));
+  $("#f-oneline").addEventListener("input", e => update("oneline", e.target.value));
+  $("#f-publisher").addEventListener("input", e => update("publisher", e.target.value));
+  $("#f-yes").addEventListener("change", e => {
+    const v = e.target.value.trim(), id = parseYes(v);
+    if (v && !id){ const st = $("#ystat"); st.className = "ystat"; st.textContent = "링크에서 상품 번호를 못 찾았어요. yes24.com/product/goods/숫자 형태인지 확인해 주세요."; return; }
+    update("yes24", id, true); renderDetail(); if (id) toast("YES24 책등을 연결했어요");
+  });
+  $("#f-yes").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+  title.addEventListener("change", () => { const a = $("#yesFind"); if (a) a.href = "https://www.yes24.com/product/search?query=" + encodeURIComponent(title.value); });
+  const spb = $("#spbox");
+  wireSpines(spb);
+  spb.onclick = e => { if (e.target.id === "rmSpine") return; $("#spineFile").click(); };
+  spb.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("#spineFile").click(); } };
+  spb.addEventListener("dragover", e => { e.preventDefault(); spb.classList.add("drag"); });
+  spb.addEventListener("dragleave", () => spb.classList.remove("drag"));
+  spb.addEventListener("drop", e => { e.preventDefault(); spb.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) setSpine(f); });
+  spb.addEventListener("paste", e => { const it = [...(e.clipboardData?.items||[])].find(i => i.type.startsWith("image/")); if (it) setSpine(it.getAsFile()); });
+  const rs = $("#rmSpine"); if (rs) rs.onclick = e => { e.stopPropagation(); update("spine", "", true); renderDetail(); };
+  $("#back").onclick = async () => { await flush(); renderShelf(); };
+  document.querySelectorAll(".switch button").forEach(b => b.onclick = async () => { await flush(); openWork(b.dataset.id); });
+  document.querySelectorAll(".stab").forEach(b => b.onclick = () => {
+    section = b.dataset.s; pref.set("sec", section);
+    if (allMode){ const el = document.getElementById("p-"+section); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+    document.querySelectorAll(".stab").forEach(x => { x.classList.toggle("on", x === b); x.querySelector(".arw").textContent = x === b ? "↓" : "→"; });
+    renderPanels(store.get(currentId));
+  });
+  $("#allBtn").onclick = () => { allMode = !allMode; pref.set("all", allMode ? "1" : "0"); renderDetail(); };
+
+  const cv = $("#cover");
+  cv.onclick = e => { if (e.target.id === "rmCover") return; $("#coverFile").click(); };
+  cv.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("#coverFile").click(); } };
+  cv.addEventListener("dragover", e => { e.preventDefault(); cv.classList.add("drag"); });
+  cv.addEventListener("dragleave", () => cv.classList.remove("drag"));
+  cv.addEventListener("drop", e => { e.preventDefault(); cv.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) setCover(f); });
+  cv.addEventListener("paste", e => { const it = [...(e.clipboardData?.items||[])].find(i => i.type.startsWith("image/")); if (it) setCover(it.getAsFile()); });
+  const rm = $("#rmCover"); if (rm) rm.onclick = e => { e.stopPropagation(); update("cover", "", true); renderDetail(); };
+
+  $("#del").onclick = () => { $("#confirm").classList.add("on"); $("#del").style.display = "none"; };
+  $("#noDel").onclick = () => { $("#confirm").classList.remove("on"); $("#del").style.display = ""; };
+  $("#yesDel").onclick = async () => { clearTimeout(saveTimer); pending = {}; const w = store.getRaw(currentId); w.deletedAt = w.updated = Date.now(); await store.put(w); currentId = null; scheduleSync(0); toast("지웠어요 · Backup에서 되살릴 수 있어요"); renderShelf(); };
+
+  stamp(w);
+  if (focusTitle) setTimeout(() => title.focus(), 30);
+}
+
+function renderPanels(w){
+  const list = allMode ? SECS : SECS.filter(s => s.k === section);
+  const box = $("#panels"); box.className = allMode ? "allmode" : "";
+  box.innerHTML = list.map(s => `
+    <div class="panel" id="p-${s.k}">
+      <div class="ph-ttl"><span class="hl ${s.c}">${s.e}</span><b>${s.ko}</b></div>
+      <textarea class="ta" data-f="${s.f}" placeholder="${esc(s.ph)}">${esc(w[s.f])}</textarea>
+      <div class="pfoot"><span>${s.e}</span><span class="cnt">${nf((w[s.f]||"").length)}자</span></div>
+    </div>`).join("");
+  box.querySelectorAll(".ta").forEach(ta => {
+    autosize(ta);
+    ta.addEventListener("input", () => {
+      autosize(ta);
+      ta.parentElement.querySelector(".cnt").textContent = nf(ta.value.length) + "자";
+      update(ta.dataset.f, ta.value);
+      const sec = SECS.find(s => s.f === ta.dataset.f);
+      const tab = document.querySelector(`.stab[data-s="${sec.k}"]`); if (tab) tab.classList.toggle("has", !!ta.value);
+    });
+  });
+}
+
+function autosize(el){
+  const min = el.classList.contains("ta") ? (allMode ? 224 : 360) : 0;
+  el.style.height = "auto";
+  el.style.height = Math.max(min, el.scrollHeight + 2) + "px";
+}
+
+let pending = {};
+function setSaved(state){
+  const s = $("#saved"); if (!s) return;
+  s.className = "saved" + (state === "busy" ? " busy" : state === "bad" ? " bad" : "");
+  s.innerHTML = `<i></i>${state === "busy" ? "Saving…" : state === "bad" ? "저장 실패 — 백업을 내보내 주세요" : "Saved"}`;
+}
+function update(field, value, now){
+  const w = store.get(currentId); if (!w) return;
+  w[field] = value; w.updated = Date.now();
+  pending = w;
+  setSaved("busy");
+  if (["title","author","publisher","episodes"].includes(field) && !w.spine && !w.yes24){ const b = $("#spbox"); if (b) b.innerHTML = genSpine(w, 255, spineW(w)); }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, now ? 0 : 450);
+}
+async function flush(){
+  clearTimeout(saveTimer);
+  if (!pending || !pending.id) return;
+  const w = pending; pending = {};
+  const ok = await store.put(w);
+  setSaved(ok ? "ok" : "bad");
+  if (ok) scheduleSync();
+  stamp(w);
+}
+function stamp(w){
+  const el = $("#savedAt"); if (!el || !w) return;
+  const d = new Date(w.updated || w.created);
+  el.textContent = `Edited ${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,"0")}.${String(d.getDate()).padStart(2,"0")}`;
+}
+async function setCover(file){
+  try{
+    const url = await compressImage(file);
+    update("cover", url, true);
+    renderDetail();
+    toast("표지를 넣었어요");
+  }catch(e){ toast(e.message || "표지를 넣지 못했어요"); }
+}
+async function setSpine(file){
+  try{
+    const url = await compressImage(file, 320);
+    update("spine", url, true);
+    renderDetail();
+    toast("책등 사진을 넣었어요");
+  }catch(e){ toast(e.message || "책등 사진을 넣지 못했어요"); }
+}
+$("#spineFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) setSpine(f); });
+$("#coverFile").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) setCover(f); });
+
+/* ================= backup ================= */
+$("#exp").onclick = async () => {
+  await flush();
+  const data = JSON.stringify({app:"input-archiving", version:1, exported:new Date().toISOString(), works:store.raw()});
+  const blob = new Blob([data], {type:"application/json"});
+  const a = document.createElement("a");
+  const d = new Date();
+  a.href = URL.createObjectURL(blob);
+  a.download = `input_archiving_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`${store.all().length}개 작품을 내보냈어요`);
+};
+$("#impBtn").onclick = () => $("#imp").click();
+$("#imp").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try{
+    const j = JSON.parse(await f.text());
+    const works = Array.isArray(j) ? j : j.works;
+    if (!Array.isArray(works)) throw 0;
+    let n = 0;
+    for (const w of works){
+      if (!w || !w.id) continue;
+      const cur = store.getRaw(w.id);
+      if (!cur || (w.updated||0) >= (cur.updated||0)){ await store.put(Object.assign(blank(), w)); n++; }
+    }
+    toast(`${n}개 작품을 불러왔어요`); scheduleSync(0);
+    $("#veil").classList.remove("on");
+    renderShelf();
+  }catch(err){ toast("불러올 수 없는 파일이에요"); }
+});
+$("#closeVeil").onclick = () => $("#veil").classList.remove("on");
+$("#veil").addEventListener("click", e => { if (e.target.id === "veil") $("#veil").classList.remove("on"); });
+
+
+/* ================= 지운 작품 ================= */
+function openVeil(){ renderDriveSect(); renderTrash(); $("#veil").classList.add("on"); }
+function renderTrash(){
+  const list = store.raw().filter(w => w.deletedAt).sort((a,b) => b.deletedAt - a.deletedAt), el = $("#trashSect");
+  el.innerHTML = `<h3>지운 작품</h3><p>작품을 지워도 여기 남아 있어 언제든 되살릴 수 있어요.</p>` + (list.length ? list.map(w => {
+    const d = new Date(w.deletedAt);
+    return `<div class="trow"><span>${esc(w.title || "제목 없음")}</span><small>${d.getMonth()+1}.${d.getDate()}</small><button class="btn sm" data-back="${esc(w.id)}">되살리기</button></div>`;
+  }).join("") : `<p>없어요.</p>`);
+  el.querySelectorAll("[data-back]").forEach(b => b.onclick = async () => {
+    const w = store.getRaw(b.dataset.back); w.deletedAt = 0; w.updated = Date.now(); await store.put(w); scheduleSync(0);
+    renderTrash(); if (view === "shelf") renderGrid(); else setTop(); toast("되살렸어요");
+  });
+}
+
+/* ================= 구글 드라이브 저장 =================
+   쓰는 사람마다 자기 구글 계정으로 로그인 → 자기 드라이브에 시트 1개를 만들어 저장한다.
+   권한은 drive.file: 이 위젯이 만든 파일만 볼 수 있고, 드라이브의 다른 파일은 건드리지 못한다.
+   바뀐 작품의 줄만 고쳐 쓰고, 시트의 줄은 지우지 않는다(지운 작품은 '삭제됨' 표시).          */
+const SCOPE = "https://www.googleapis.com/auth/drive.file", SYNC_DELAY = 8000, CHUNK = 40000;
+const TABS = ["작품","_data"], SH = "https://sheets.googleapis.com/v4/spreadsheets", DR = "https://www.googleapis.com/drive/v3/files";
+const SHEET_TITLE = "Input Archiving (위젯 자동 저장)";
+const drive = {token:"", exp:0, state:"off", last:0, timer:0, running:false, again:false, checked:"", sheet:"", client:null, wait:null, mem:false};
+const lsDel = k => { try{ localStorage.removeItem("ia-" + k); }catch(e){} };
+const driveOn = () => drive.mem || pref.get("drive") === "1";
+const hasToken = () => !!drive.token && Date.now() < drive.exp;
+const sheetId = () => pref.get("sheet") || drive.sheet;
+function setDrive(st){
+  drive.state = st; const b = $("#drv"); if (!b) return;
+  const hm = drive.last ? new Date(drive.last).toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"}) : "";
+  b.textContent = {off:"구글 드라이브에 저장", need:"드라이브 다시 연결", busy:"드라이브 저장 중…", ok:"드라이브 ✓ " + hm, err:"드라이브 저장 실패"}[st];
+  b.className = "btn sm drv " + st;
+  if ($("#veil").classList.contains("on")) renderDriveSect();
+}
+function renderDriveSect(){
+  const el = $("#driveSect"), id = sheetId(), on = driveOn();
+  el.innerHTML = `<h3>구글 드라이브</h3><p>${on
+    ? `내 구글 드라이브의 <b>${SHEET_TITLE}</b> 시트에도 함께 저장돼요. 쓰고 몇 초 뒤에 올라가고, 지운 작품도 시트에는 ‘삭제됨’으로 남아요. ${drive.state === "need" ? "<b>지금은 연결이 끊겨 이 브라우저에만 저장되고 있어요.</b>" : drive.state === "err" ? "<b>마지막 저장에 실패했어요.</b>" : drive.last ? "마지막 저장 " + new Date(drive.last).toLocaleString("ko-KR") : ""}`
+    : `연결하면 내 구글 드라이브에 시트를 하나 만들어 자동으로 함께 저장해요. 다른 기기에서 같은 구글 계정으로 연결하면 이어서 쓸 수 있어요.`}</p>
+    <div class="row">${on ? `${id ? `<a class="btn sm" href="https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}" target="_blank" rel="noopener">시트 열기 ↗</a>` : ""}<button class="btn sm dark" id="dsNow">${hasToken() ? "지금 저장" : "다시 연결"}</button><button class="btn sm ghost" id="dsOff">연결 끊기</button>`
+      : `<button class="btn sm dark" id="dsOn">구글 드라이브 연결</button>`}</div>`;
+  const now = $("#dsNow"), off = $("#dsOff"), conn = $("#dsOn");
+  if (conn) conn.onclick = connectDrive;
+  if (now) now.onclick = () => { if (!hasToken()) return connectDrive(); sync().then(() => toast(drive.state === "ok" ? "저장했어요" : "저장하지 못했어요")); };
+  if (off) off.onclick = () => { disconnectDrive(); toast("연결을 끊었어요. 시트는 드라이브에 그대로 있어요"); };
+}
+function initDrive(){
+  setDrive(driveOn() ? "need" : "off");
+  if (!GOOGLE_CLIENT_ID) return;
+  const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.async = true;
+  sc.onload = () => { try{
+    const end = (fn, v) => { const w = drive.wait; drive.wait = null; if (w) w[fn](v); };
+    drive.client = google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID, scope:SCOPE,
+      callback: r => {
+        if (r.error) return end("no", new Error("cancel"));
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) return end("no", new Error("scope"));
+        drive.token = r.access_token; drive.exp = Date.now() + (+r.expires_in - 120) * 1000; end("ok");
+      },
+      error_callback: e => end("no", new Error(e && e.type === "popup_failed_to_open" ? "popup" : "cancel"))});
+  }catch(e){ console.error(e); } };
+  document.head.append(sc);
+}
+function connectDrive(){
+  if (!GOOGLE_CLIENT_ID) return toast("아직 구글 등록 전이라 연결할 수 없어요");
+  if (!drive.client) return toast("구글 로그인을 불러오는 중이에요. 잠시 후 다시 눌러 주세요");
+  new Promise((ok, no) => { drive.wait = {ok, no}; drive.client.requestAccessToken({prompt: driveOn() ? "" : "consent"}); })
+    .then(async () => {
+      pref.set("drive", "1"); if (pref.get("drive") !== "1") drive.mem = true;
+      await sync(); if (drive.state === "ok") toast("구글 드라이브에 저장했어요");
+    })
+    .catch(e => { setDrive(driveOn() ? "need" : "off");
+      toast({scope:"‘Google Drive 파일’ 권한에 체크해야 저장할 수 있어요", popup:"팝업이 막혔어요. 팝업을 허용해 주세요"}[e.message] || "구글 연결을 취소했어요"); });
+}
+function disconnectDrive(){
+  try{ if (drive.token) google.accounts.oauth2.revoke(drive.token, () => {}); }catch(e){}
+  drive.token = ""; drive.mem = false; lsDel("drive"); clearTimeout(drive.timer); drive.timer = 0; setDrive("off");
+}
+function scheduleSync(delay = SYNC_DELAY){
+  if (!driveOn()) return;
+  if (!hasToken()){ if (!drive.running) setDrive("need"); return; }
+  if (delay === 0){ clearTimeout(drive.timer); drive.timer = 0; sync(); return; }
+  if (!drive.timer) drive.timer = setTimeout(() => { drive.timer = 0; sync(); }, delay);
+}
+async function api(url, method = "GET", body){
+  const r = await fetch(url, {method, headers:{Authorization:"Bearer " + drive.token, ...(body ? {"Content-Type":"application/json"} : {})}, body: body ? JSON.stringify(body) : undefined});
+  if (r.status === 401){ drive.token = ""; throw Object.assign(new Error("auth"), {auth:true}); }
+  if (!r.ok) throw Object.assign(new Error("drive " + r.status), {status:r.status});
+  return r.status === 204 ? null : r.json();
+}
+async function ensureSheet(){
+  let id = sheetId();
+  if (id){ try{ const f = await api(`${DR}/${encodeURIComponent(id)}?fields=id,trashed`); if (f.trashed) id = ""; }catch(e){ if (e.auth) throw e; id = ""; } }
+  if (!id){
+    const q = encodeURIComponent("appProperties has { key='inputArchiving' and value='1' } and trashed=false");
+    const l = await api(`${DR}?q=${q}&fields=files(id)&orderBy=createdTime`);
+    id = l.files && l.files[0] ? l.files[0].id : "";
+  }
+  if (!id){
+    let tz = "Asia/Seoul"; try{ tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; }catch(e){}
+    const sp = await api(SH, "POST", {properties:{title:SHEET_TITLE, locale:"ko_KR", timeZone:tz},
+      sheets:TABS.map((t,i) => ({properties:{title:t, index:i, hidden:t === "_data", gridProperties:{frozenRowCount:1}}}))});
+    id = sp.spreadsheetId; drive.checked = id;
+    await api(`${DR}/${encodeURIComponent(id)}`, "PATCH", {appProperties:{inputArchiving:"1"}});
+  }
+  if (id !== sheetId()) lsDel("synced");
+  drive.sheet = id; pref.set("sheet", id);
+  if (drive.checked !== id){
+    const sp = await api(`${SH}/${encodeURIComponent(id)}?fields=sheets.properties.title`), have = new Set((sp.sheets || []).map(x => x.properties.title));
+    const add = TABS.filter(t => !have.has(t));
+    if (add.length) await api(`${SH}/${encodeURIComponent(id)}:batchUpdate`, "POST", {requests:add.map(t => ({addSheet:{properties:{title:t, hidden:t === "_data", gridProperties:{frozenRowCount:1}}}}))});
+    drive.checked = id;
+  }
+  return id;
+}
+const HEAD = ["상태","작품명","작가","출판사","총 회차","한 줄","YES24","작품설명","1화","2–5화","6–10화","표지","마지막 수정"];
+const DHEAD = ["id","수정 시각","상태","조각 수","작품명","위젯 복원용 데이터 — 고치지 마세요"];
+const cell = v => { const t = String(v ?? ""); return t.length > 49000 ? t.slice(0, 49000) + "…(이하 생략)" : t; };
+const same = (a, b) => { const x = Object.assign({}, a, {updated:0}), y = Object.assign({}, b, {updated:0}); return JSON.stringify(x) === JSON.stringify(y); };
+async function sync(){
+  if (!driveOn()) return;
+  if (!hasToken()) return setDrive("need");
+  if (drive.running){ drive.again = true; return; }
+  drive.running = true; setDrive("busy");
+  try{
+    await flush();
+    const id = await ensureSheet(), enc = encodeURIComponent(id);
+    let synced = {}; try{ synced = JSON.parse(pref.get("synced") || "{}"); }catch(e){}
+    const got = await api(`${SH}/${enc}/values/${encodeURIComponent("'_data'!A2:D")}?valueRenderOption=UNFORMATTED_VALUE`);
+    const remote = new Map(), rows = got.values || []; let next = rows.length + 2, changed = false;
+    rows.forEach((r, i) => { const k = String(r[0] ?? ""); if (k) remote.set(k, {row:i + 2, updated:+r[1] || 0, n:+r[3] || 0, status:String(r[2] || "")}); });
+    /* 1) 시트 쪽이 더 최근인 작품 받기 */
+    const pull = [...remote.entries()].filter(([k, r]) => { const l = store.getRaw(k); return !l || r.updated > (l.updated || 0) || (k in synced && r.updated !== synced[k] && r.updated !== l.updated); });
+    for (let i = 0; i < pull.length; i += 40){
+      const part = pull.slice(i, i + 40), qs = part.map(([, r]) => "ranges=" + encodeURIComponent(`'_data'!A${r.row}:${colName(4 + Math.max(1, r.n))}${r.row}`)).join("&");
+      const res = await api(`${SH}/${enc}/values:batchGet?${qs}&valueRenderOption=UNFORMATTED_VALUE`);
+      for (const [j, vr] of (res.valueRanges || []).entries()){
+        const [k, r] = part[j], row = (vr.values || [])[0]; if (!row) continue;
+        let w; try{ w = Object.assign(blank(), JSON.parse(row.slice(5, 5 + r.n).map(String).join("")), {id:k}); }catch(e){ continue; }
+        if (r.status === "삭제됨" && !w.deletedAt) w.deletedAt = r.updated;
+        const l = store.getRaw(k), mine = l && (k in synced ? (l.updated || 0) !== synced[k] : true);
+        if (!l || !mine || same(l, w)){ await store.put(w); synced[k] = w.updated; changed = true; continue; }
+        /* 두 기기에서 같은 작품을 고쳤으면 둘 다 남긴다: 최근 것이 원본, 다른 쪽은 사본 */
+        const copy = (x, tag) => Object.assign({}, x, {id:uid(), title:(x.title || "제목 없음") + tag, created:(x.created || 0) + 1, updated:Date.now()});
+        if ((w.updated || 0) >= (l.updated || 0)){ await store.put(copy(l, " (이 기기 사본)")); await store.put(w); synced[k] = w.updated; }
+        else await store.put(copy(w, " (다른 기기 사본)"));
+        changed = true;
+      }
+    }
+    /* 2) 이 기기 쪽이 더 최근인 작품 올리기 (바뀐 줄만) */
+    const data = [{range:"'작품'!A1", values:[HEAD]}, {range:"'_data'!A1", values:[DHEAD]}];
+    for (const w of store.raw().sort((a,b) => (a.created || 0) - (b.created || 0))){
+      const r = remote.get(w.id);
+      if (r && r.updated >= (w.updated || 0)){ synced[w.id] = r.updated; continue; }
+      const row = r ? r.row : next++, json = JSON.stringify(w), parts = [];
+      for (let i = 0; i < json.length; i += CHUNK) parts.push(json.slice(i, i + CHUNK));
+      const st = w.deletedAt ? "삭제됨" : "", cv = w.cover ? "직접 올린 표지" : w.yes24 ? yesCover(w.yes24) : "";
+      data.push({range:`'_data'!A${row}`, values:[[w.id, String(w.updated || 0), st, parts.length, w.title || "제목 없음", ...parts]]});
+      data.push({range:`'작품'!A${row}`, values:[[st, w.title || "제목 없음", w.author, w.publisher, String(w.episodes ?? ""), w.oneline,
+        w.yes24 ? "https://www.yes24.com/product/goods/" + w.yes24 : "", cell(w.synopsis), cell(w.ep1), cell(w.ep2_5), cell(w.ep6_10), cv, new Date(w.updated || w.created).toLocaleString("ko-KR")].map(cell)]});
+      synced[w.id] = w.updated || 0;
+    }
+    /* 요청 하나가 너무 커지지 않게 나눠 보낸다 (표지 사진이 들어 있으면 큼) */
+    let batch = [], bytes = 0;
+    const send = async () => { if (batch.length) await api(`${SH}/${enc}/values:batchUpdate`, "POST", {valueInputOption:"RAW", data:batch}); batch = []; bytes = 0; };
+    for (const d of data){ const n = JSON.stringify(d).length; if (bytes + n > 1500000) await send(); batch.push(d); bytes += n; }
+    await send();
+    pref.set("synced", JSON.stringify(synced));
+    drive.last = Date.now(); setDrive("ok");
+    if (changed){
+      setTop();
+      if (view === "shelf") renderGrid();
+      else if (view === "detail" && !(pending && pending.id) && !document.activeElement.matches("textarea,input")) renderDetail();
+    }
+  }catch(e){ console.error(e); setDrive(e.auth || !hasToken() ? "need" : "err"); }
+  finally{ drive.running = false; if (drive.again){ drive.again = false; scheduleSync(); } }
+}
+function colName(n){ let s = ""; n++; while (n > 0){ const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+$("#drv").onclick = () => (drive.state === "off" || drive.state === "need") ? connectDrive() : openVeil();
+
+/* ================= nav ================= */
+document.querySelectorAll(".nav button").forEach(b => b.onclick = async () => {
+  await flush();
+  const n = b.dataset.nav;
+  if (n === "shelf") renderShelf();
+  else if (n === "new") newWork();
+  else if (n === "backup") openVeil();
+});
+window.addEventListener("beforeunload", () => { if (pending && pending.id) flush(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden"){ flush(); scheduleSync(0); } });
+
+/* ================= boot ================= */
+const _rs = renderShelf, _rd = renderDetail;
+renderShelf = function(){ pref.set("view","shelf"); return _rs.apply(this, arguments); };
+renderDetail = function(){ pref.set("view","detail"); return _rd.apply(this, arguments); };
+store.init().then(() => {
+  const last = pref.get("last");
+  if (last && store.get(last) && pref.get("view") === "detail"){ currentId = last; renderDetail(); }
+  else renderShelf();
+  initDrive();
+});
+})();
+</script>
+</body>
+</html>
